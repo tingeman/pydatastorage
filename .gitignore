@@ -40,3 +40,4 @@ _ReSharper*/
 
 #project specific
 pydatastorage/data_files/*
+pydatastorage/h5_files/*

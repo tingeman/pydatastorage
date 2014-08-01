@@ -58,10 +58,10 @@ class H5DataFile(object):
         if os.path.exists(filename):
             #raise IOError('File already exists, opening existing file not yet implemented')
             self.open()
-            self.title = self.filehandle.title
         else:
             self.create()
-            
+            self.open()
+        
     def create(self):
         """Initialize the data storage file, setting up the different directories
         and tables.
@@ -109,7 +109,7 @@ class H5DataFile(object):
             mode = self.mode
         else:
             self.mode = mode
-
+        
         if self.filehandle is not None:
             if self.filehandle.isopen:
                 if self.filehandle.mode == mode:
@@ -120,6 +120,7 @@ class H5DataFile(object):
                     self.filehandle.close()
         
         self.filehandle = openFile(self.filename, mode=self.mode, title=self.title)
+        self.title = self.filehandle.title
         return self.filehandle
         
     def close(self):
