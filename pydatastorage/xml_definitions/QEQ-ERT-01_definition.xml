@@ -1,0 +1,64 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<datastorage>
+	<h5filename>%h5dir%/QEQ-ERT-01.h5</h5filename>
+	<h5filetitle>Datastorage for station QEQ-ERT-01</h5filetitle>
+	<station>
+		<name>QEQ-ERT-01</name>
+		<location>At Arctic Station Østerlien</location>
+		<coordinates>
+			<latitude></latitude>
+			<longitude></longitude>
+			<elevation></elevation>
+			<srid></srid>
+		</coordinates>	
+		<note></note>
+	</station>
+
+	<datasets>	
+		<ERTTimeLapse>
+			<name>ERT_data</name>
+			<description>ERT timelapse data from QEQ-ERT-01</description>
+			<timeepoch>2000-01-01 00:00:00+00:00</timeepoch>
+			<timeunit>s</timeunit>
+			<parser>
+				<parser_name>ABEM_LS_db</parser_name>
+				<data_path>%datapath%/QEQ-ERT-01</data_path>
+				<file_pattern>>/[0-9]/project.db</file_pattern>
+				<file_pattern>>/[0-9]_[0-9]/project.db</file_pattern>
+				<type>surface ERT</type>
+			</parser>
+			<parser>
+				<parser_name>ABEM_LS_db</parser_name>
+				<data_path>%datapath%/QEQ-ERT-01</data_path>
+				<file_pattern>>/[0-9]_borehole/project.db</file_pattern>
+				<file_pattern>>/[0-9]_[0-9]_borehole/project.db</file_pattern>
+				<type>borhole ERT</type>
+			</parser>
+			<instrument>
+				<id></id>
+				<name>Unknown Name</name>
+				<type>ABEM Terrameter LS</type>
+				<serial></serial>
+				<comment></comment>
+			</instrument>
+			<!-- There may be multiple instrument definitions -->
+			
+		</ERTTimeLapse>
+<!--				
+		<TimeSeries>
+			<name></name>
+			<description></description>
+			<timeepoch>2000-01-01 00:00:00+00:00</timeepoch>
+			<timeunit>s<7timeunit>
+			<parser>
+				<parser_name>test_parser</parser_name>
+				<data_path>%datapath%/test</data_path>
+				<file_pattern>*.dat</file_pattern>
+				<extra_argument_1>test_value</extra_argument_1>
+				<extra_argument_2>test_value</extra_argument_2>		
+			</parser>
+		</TimeSeries>
+-->				
+
+	</datasets>
+</datastorage>

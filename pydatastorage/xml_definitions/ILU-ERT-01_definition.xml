@@ -1,0 +1,97 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Possibly make changes to structure, such that 
+		datastorage is root
+			
+			- may have <station> group
+			- has a <datasets> group
+				- may have any number of <timelapse> or <timeseries> groups (other types may be added)
+					- these may have any number of <instrument> child tags, defining
+					  the instruments used to collect the timelpase/-series
+			- may have a <deriveddatasets> group to hold f.ex. data combined from
+			  serveral timelapses/-series, like two HOBOs forming one borehole
+			  or daily data derived from averages of a raw data set.
+			  Should they be located here, or somewhere else, like in a group 
+			  below the dataset in question?
+-->
+
+<datastorage>
+	<h5filename>%h5dir%/ILU-ERT-01.h5</h5filename>
+	<h5filetitle>Datastorage for station ILU-ERT-01</h5filetitle>
+	<station>
+		<name>ILU-ERT-01</name>
+		<location>South east of the Ilulissat airport</location>
+		<coordinates>
+			<latitude></latitude>
+			<longitude></longitude>
+			<elevation></elevation>
+			<srid></srid>
+		</coordinates>	
+		<note></note>
+	</station>
+
+	<datasets>	
+		<ERTTimeLapse>
+			<name>ERT_data</name>
+			<description>ERT timelapse data from ILU-ERT-01</description>
+			<timeepoch>2000-01-01 00:00:00+00:00</timeepoch>
+			<timeunit>s</timeunit>
+			<SRID>EPSG:32622</SRID>
+			<parser>
+				<parser_name>ABEM_ERIC_ohm</parser_name>
+				<data_path>%datadir%/ILU-ERT-01/SAS1000</data_path>
+				<file_pattern>*.ohm</file_pattern>
+				<eZ_file>config/ILU-ERT-01.eZ</eZ_file>
+				<eWP_file>config/ILU-ERT-01.eWP</eWP_file>
+			</parser>
+			<parser>
+				<parser_name>ABEM_TIN_ecr</parser_name>
+				<table>SensorProperty</table>
+				<name>ECR</name>
+				<data_path>%datadir%/ILU-ERT-01/SAS1000</data_path>
+				<file_pattern>ECR/*ECR*.txt</file_pattern>
+				<eZ_file>config/ILU-ERT-01.eZ</eZ_file>
+				<eWP_file>config/ILU-ERT-01.eWP</eWP_file>
+			</parser>
+
+			<instrument>
+				<id></id>
+				<name></name>
+				<type>ABEM SAS1000</type>
+				<serial></serial>
+				<comment></comment>
+			</instrument>
+			<!-- There may be multiple instrument definitions -->
+			
+		</ERTTimeLapse>
+<!--				
+		<timeseries>
+			<name></name>
+			<datapath></datapath>
+			<filepattern></filepattern>
+		</timeseries>
+-->				
+
+		<TimeLapse>
+			<name>Borehole_temperatures</name>
+			<description></description>
+			<timeepoch>2000-01-01 00:00:00+00:00</timeepoch>
+			<timeunit>s</timeunit>
+			<parser>
+				<parsder_name>HOBO_dat</parsder_name>
+				<data_path>%datadir%/ILU-ERT-01/HOBO_data</data_path>
+				<file_pattern>*.txt</file_pattern>
+			</parser>
+			
+			<instrument>
+				<id></id>
+				<name></name>
+				<type>HOBO U12-008</type>
+				<serial></serial>
+				<comment></comment>
+			</instrument>
+
+		</TimeLapse>
+		
+	</datasets>
+</datastorage>

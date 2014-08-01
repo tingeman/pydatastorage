@@ -1,0 +1,81 @@
+import inspect, os
+import glob
+import imp
+import datetime
+import dateutil
+import pdb
+
+import config
+
+parser_path = os.path.dirname(os.path.abspath(inspect.getfile(inspect.currentframe())))
+
+def get_parser(parser_name):
+    """Imports the parser, if it is present in the parser dir.
+    
+    Parser modules should have a parse function so the calls would 
+    be along the lines:
+    
+    import parsers
+    parser = parsers.get_parser('myparser')
+    result = parser.parse(*args, **kwargs)
+    
+    result, args and kwargs depend on the specific use case.
+    
+    """
+    #if parser_name + ".py" not in os.listdir(parser_path) and \
+    #        parser_name not in os.listdir(parser_path):
+    #    exception_str = 'Parser with the name "{0}" not found in parser dir ({1})'
+    #    raise ValueError(exception_str.format(parser_name, parser_path))
+
+    # If any of the following calls raises an exception,
+    # there's a problem we can't handle -- let the caller handle it.
+
+    fp, pathname, description = imp.find_module(parser_name, [parser_path])
+    
+    try:
+        module = imp.load_module(parser_name, fp, pathname, description)
+    finally:
+        # Since we may exit via an exception, close fp explicitly.
+        if fp:
+            fp.close()
+    
+    return module.Parser
+
+
+class BaseParser(object):
+    name = "BaseParser"
+    def __init__(self, file_pattern_list=[], data_path='', h5dataset=None):
+        self.file_pattern_list = file_pattern_list
+        self.data_path = config.expand_path(data_path, config.SETTINGS.paths)
+        self.h5dataset = h5dataset
+        
+        self.file_list = []
+        for f in file_pattern_list:
+            self.file_list.extend(
+                    [f for f in glob.iglob(os.path.join(self.data_path,f))])
+        
+        self.timeepoch = dateutil.parser.parse(h5dataset.group._v_attrs['timeepoch'])
+        self.timeunit = h5dataset.group._v_attrs['timeunit']
+    
+    def parse(self, **kwargs):
+        """parser method which is called when invoking parser."""
+        
+        # Handle any keyword arguments passed
+        # if they are not removed from kwargs, they will be passed
+        # on to the parse_file_method
+        
+        for filename in self.file_list:
+            self.parse_file(fileneme, **kwargs)
+        
+        return True # If parsing of files were successful
+                    # otherwise return false or raise an exception...
+                    # Consider rolling back any committed changes, before returning
+                    # from a failing parse call...
+    
+    def parse_file(self, filename, **kwargs):
+        """This method should read and process data passed in the filename
+        argument. The filename argument is the full path and filename of the file.
+        
+        This method is meant to be implemented in the subclass.
+        """
+        raise NotImplementedError()

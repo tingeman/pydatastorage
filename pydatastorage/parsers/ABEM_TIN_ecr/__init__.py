@@ -1,0 +1,165 @@
+"""Module for parsing ABEM ERIC ohm files."""
+
+import os
+import numpy as np
+
+from parsers import BaseParser
+import ERT_data
+import parse_ECR_data
+
+
+class InCompleteParseError(Exception):
+    pass
+    
+
+class Parser(BaseParser):
+    name = "ABEM_TIN_ecr"
+    
+    def parse(self, eZ_file=None, eWP_file=None, **kwargs):
+        print "-"*80
+        print "{0} parser invoked.".format(self.name)
+        print "-"*80
+        print "-- data path: {0}".format(self.data_path)
+        print "-- file patterns to match:", self.file_pattern_list
+        print "-- {0} files to process.".format(len(self.file_list))
+        
+        # Read eZ and eWP files
+        eZ_file = os.path.join(self.data_path, eZ_file)
+        eWP_file = os.path.join(self.data_path, eWP_file)
+        
+        ERTlayout = ERT_data.ERTdata(eZfile=eZ_file, eWPfile=eWP_file)
+        
+        #print " "
+        #print eZ_file
+        #print eWP_file
+        #print ERTlayout
+        #print " "
+        
+        # Check if there are any sensors in table
+        nsensors = len(self.h5dataset.group.SensorEntity)
+        
+        if nsensors == 0:
+        # if no:
+            
+            # SRIDs are handled by the particular dataset class, here 
+            # H5ERTTimeLapseGroup.
+            # Only reason to handle it here, is if the eWP file does not have 
+            # same SRID as the DataSet... but eWP file does not contain the 
+            # SRID information, so we cannot check automatically...
+            
+            # Should consider implementing automatic conversion of coordinates...
+            
+            # Add all Sensors to Sensors table
+            added = 0
+            for e in ERTlayout.iter_electrodes():
+                self.h5dataset.add_sensor(SensorID=e['enum'], 
+                                          SensorType='Electrode',
+                                          CoordX=e['UTMX'],
+                                          CoordY=e['UTMY'],
+                                          CoordZ=e['Z'], 
+                                          flush=False)
+                added += 1
+            self.h5dataset.h5file.flush()
+            print "-- Added {0} electrodes to SensorEntity table".format(added)
+            
+        elif nsensors > 0:
+        # if yes:
+            # Check that SRIDs match
+            #if not self.h5dataset.group.SensorEntity._v_attrs['SRID'] == ERTlayout.SRID:
+            #    raise ValueError('SRID of H5DataFile does not match new dataset. Aborting!')
+            
+            # See comment above about checking SRIDs...
+
+            # Check that each electrode is present and correctly named
+            for e in ERTlayout.iter_electrodes():
+                r = self.h5dataset.group.SensorEntity.read_where('SensorID=={0}'.format(e['enum']))
+                if not (r and 
+                        r[0]['SensorType'] == 'Electrode' and 
+                        np.allclose(r[0]['CoordX'], e['UTMX']) and
+                        np.allclose(r[0]['CoordY'], e['UTMY']) and
+                        np.allclose(r[0]['CoordZ'], e['Z'])):
+                    raise ValueError('SensorsEntities do not match Electrodes. Aborting!') 
+            
+            print "-- All electrodes present in SensorEntity table." 
+
+        print " "
+        
+        filecount = 0
+        # Parse individual data files
+        for filename in self.file_list:
+            success = self.parse_file(filename, **kwargs)
+            if success:
+                filecount += 1
+        
+        print "Finished parsing... {0} of {1} files added.".format(filecount,
+                                                            len(self.file_list))
+        return True # If parsing of file was successful
+                    # otherwise return false or raise an exception...
+                    # Consider rolling back any committed changes, before returning
+                    # from a failing parse call...
+    
+    def parse_file(self, filename, **kwargs):
+        #print "   Parsing file: {0}".format(filename)
+        
+        relative_file = filename.replace(self.data_path, '')
+        
+        # Check if file is already in the data store
+        if self.h5dataset.has_file(relative_file):
+            if self.h5dataset.is_import_complete(filename=relative_file):
+                return False
+            else:
+                raise InCompleteParseError('Previous attempt at importing this '
+                            'file terminated prematurely. '
+                            'Aborting file {0}'.format(relative_file))
+        
+                
+        # If it is, return without doing anything
+        
+        # Parse individual data points and add them to Sensor Properties table
+        try:
+            ECRdata = parse_ECR_data.ECR_file(filename)
+        except parse_ECR_data.ParseError as e:
+            print "   Parsing file: {0}".format(relative_file)
+            print "   Parser error: {0}".format(e)
+            return False
+        
+        file_id = self.h5dataset.add_file(relative_file)
+        
+        for d in ECRdata:
+            # Handle Resistance
+            kwgs = dict()
+            kwgs['SensorID'] = d['eid']
+            kwgs['Time'] = d['time']
+            kwgs['Name'] = 'FocusOne'
+            kwgs['DataTypeID'] = self.h5dataset.get_datatypeid(Name='R')
+            kwgs['Value'] = d['V']/d['I']
+            kwgs['Stdev'] = d['V']*d['err']/100/d['I']
+            kwgs['Masked'] = False
+            self.h5dataset.add_sensor_property(append=True, flush=False, **kwgs)
+            
+            # Handle current
+            kwgs['DataTypeID'] = self.h5dataset.get_datatypeid(Name='I')
+            kwgs['Value'] = d['I']
+            kwgs['Stdev'] = np.NaN
+            kwgs['Masked'] = False
+            self.h5dataset.add_sensor_property(append=True, flush=False, **kwgs)
+            
+            # Handle stacks
+            kwgs['DataTypeID'] = self.h5dataset.get_datatypeid(Name='Stacks')
+            kwgs['Value'] = d['stacks']
+            kwgs['Stdev'] = np.NaN
+            kwgs['Masked'] = False
+            self.h5dataset.add_sensor_property(append=True, flush=False, **kwgs)
+        
+        self.h5dataset.set_import_complete(FileID=file_id, flush=True)
+        self.h5dataset.h5file.flush()
+        
+        # Times must be interpolated from start and end times, assuming all
+        # measurements took the same amount of time. 
+        
+        # There should be a failsafe mode to catch unfinished files, where
+        # the end time has not been recorded. In these cases, use e.g. hard
+        # coded measurement time of 10 sec, or allow for a default time to be
+        # passed from the station.xml file
+        
+        return True
