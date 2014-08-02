@@ -200,9 +200,9 @@ class TimeSeriesDataSetTestCase(unittest.TestCase):
     def test_create_MeasurementTable(self):
         """Is a MeasurementTable successfully created?"""
         
-        mtab = h5io.timeseries.MeasurementTable(
+        mtab = h5io.timeseries.SeriesMeasurementTable(
                     h5f.filehandle.root.DataSets.TestTimeSeries)
-        self.assertIsInstance(mtab, h5io.timeseries.MeasurementTable)
+        self.assertIsInstance(mtab, h5io.timeseries.SeriesMeasurementTable)
         self.assertTrue(hasattr(mtab, 'add'))
         self.assertTrue(hasattr(mtab, 'update'))
         self.assertTrue(hasattr(mtab, 'delete'))
@@ -210,6 +210,18 @@ class TimeSeriesDataSetTestCase(unittest.TestCase):
                           '/DataSets/TestTimeSeries/Measurement')
         self.assertEquals(mtab.node._v_name, 'Measurement')
         self.assertEquals(mtab.node._v_title, 'Holds actual measurements')
+        
+        # Test new structure with description inside class
+        self.assertTrue(hasattr(mtab, '_description'))
+        self.assertNotEquals(mtab._description, {})
+        
+        # mtab._description should have been expanded
+        self.assertGreater(len(mtab._description), 1)
+        self.assertEquals(len(mtab._description), 8)
+        
+        # but the base class should still have only 7 
+        self.assertEquals(
+                    len(h5io.timeseries.BaseMeasurementTable._description), 7)
     
     def test_timeseries_tables_created(self):
         # Check that all tables have been created in group
@@ -221,7 +233,7 @@ class TimeSeriesDataSetTestCase(unittest.TestCase):
             self.assertTrue(hasattr(self.ts, t))
    
     def test_timestamp_conversion(self):
-        tab = h5io.timeseries.MeasurementTable(
+        tab = h5io.timeseries.SeriesMeasurementTable(
                         h5f.filehandle.root.DataSets.TestTimeSeries)
 
         t = dt.datetime.utcnow().replace(tzinfo=dateutil.tz.tzutc())

@@ -6,43 +6,7 @@ import dateutil.parser
 
 from tables import *
 
-#------------------------------------------------------------------------------
-# PyTables Table definitions
-#------------------------------------------------------------------------------
 
-class BaseSeriesMeasurement(IsDescription):
-    MeasureID = UInt64Col(pos=0)
-    TimeStamp = Int64Col(pos=1)
-    DataTypeID = UInt16Col(pos=2)
-    Value = Float64Col(pos=3, dflt=np.NaN)
-    Stdev = Float64Col(pos=4, dflt=np.NaN)
-    SeqNum = UInt32Col(pos=5, dflt=0)
-    Masked = BoolCol(pos=6, dflt=False)
-    # SensorEntityID = Int32Col(pos=7, dflt=-1)    # Commented because it is not used in all derived instances
-
-    
-class SeriesMeasurement(BaseSeriesMeasurement):
-    SensorID = Int32Col(pos=7, dflt=-1)
-    
-
-class SensorEntity(IsDescription):
-    SensorID = Int32Col(pos=0)
-    SensorType = StringCol(32, pos=2)
-    CoordX = Float64Col(pos=3, dflt=np.NaN)
-    CoordY = Float64Col(pos=4, dflt=np.NaN)
-    CoordZ = Float64Col(pos=5, dflt=np.NaN)
-
-
-class SensorProperty(IsDescription):
-    SensorID = Int32Col(pos=0)
-    TimeStamp = Int64Col(pos=1)
-    Name = StringCol(32, pos=2)
-    DataTypeID = UInt16Col(pos=3)
-    Value = Float64Col(pos=4, dflt=np.NaN)
-    Stdev = Float64Col(pos=5, dflt=np.NaN)
-    Masked = BoolCol(pos=6, dflt=False)    
-
-    
 """If a TimeSeries changes parameters along the way, it should be converted
 into a TimeLapse measurement, which has the capability of attaching parameters
 to a slice of measurements.
@@ -51,23 +15,63 @@ TimeLapse, where the slices corresponds to individual launches of the logger.
 Even if the logger is relaunched with new measurement parameters, it could be
 considered part of the same time series.
 """
-class ParameterValue(IsDescription):
-    ParameterSetID = UInt64Col(pos=0)
-    DataTypeID = UInt16Col(pos=1)
-    Name = StringCol(32, pos=2)
-    Value = Float64Col(pos=3, dflt=np.NaN)
-    
-    
-class ParameterString(IsDescription):
-    ParameterSetID = UInt64Col(pos=0)
-    Name = StringCol(32, pos=1)
-    Value = StringCol(255, pos=2)
 
-    
-class DataFileList(IsDescription):
-    FileID = UInt32Col(pos=0)
-    FileName = StringCol(255, pos=1)
-    ImportComplete = BoolCol(pos=2)
+
+#------------------------------------------------------------------------------
+# PyTables Table definitions
+#------------------------------------------------------------------------------
+
+#class BaseSeriesMeasurement(IsDescription):
+#    MeasureID = UInt64Col(pos=0)
+#    TimeStamp = Int64Col(pos=1)
+#    DataTypeID = UInt16Col(pos=2)
+#    Value = Float64Col(pos=3, dflt=np.NaN)
+#    Stdev = Float64Col(pos=4, dflt=np.NaN)
+#    SeqNum = UInt32Col(pos=5, dflt=0)
+#    Masked = BoolCol(pos=6, dflt=False)
+#    # SensorEntityID = Int32Col(pos=7, dflt=-1)    # Commented because it is not used in all derived instances
+#
+#    
+#class SeriesMeasurement(BaseSeriesMeasurement):
+#    SensorID = Int32Col(pos=7, dflt=-1)
+#    
+#
+#class SensorEntity(IsDescription):
+#    SensorID = Int32Col(pos=0)
+#    SensorType = StringCol(32, pos=2)
+#    CoordX = Float64Col(pos=3, dflt=np.NaN)
+#    CoordY = Float64Col(pos=4, dflt=np.NaN)
+#    CoordZ = Float64Col(pos=5, dflt=np.NaN)
+#
+#
+#class SensorProperty(IsDescription):
+#    SensorID = Int32Col(pos=0)
+#    TimeStamp = Int64Col(pos=1)
+#    Name = StringCol(32, pos=2)
+#    DataTypeID = UInt16Col(pos=3)
+#    Value = Float64Col(pos=4, dflt=np.NaN)
+#    Stdev = Float64Col(pos=5, dflt=np.NaN)
+#    Masked = BoolCol(pos=6, dflt=False)    
+#
+#    
+#
+#class ParameterValue(IsDescription):
+#    ParameterSetID = UInt64Col(pos=0)
+#    DataTypeID = UInt16Col(pos=1)
+#    Name = StringCol(32, pos=2)
+#    Value = Float64Col(pos=3, dflt=np.NaN)
+#    
+#    
+#class ParameterString(IsDescription):
+#    ParameterSetID = UInt64Col(pos=0)
+#    Name = StringCol(32, pos=1)
+#    Value = StringCol(255, pos=2)
+#
+#    
+#class DataFileList(IsDescription):
+#    FileID = UInt32Col(pos=0)
+#    FileName = StringCol(255, pos=1)
+#    ImportComplete = BoolCol(pos=2)
 
     
 #------------------------------------------------------------------------------
@@ -76,8 +80,9 @@ class DataFileList(IsDescription):
     
 class BaseTable(object):
     _name = ''
-    _type = None
+#    _type = None
     _title = ''
+    _description = dict()
     
     
     _timeunit_multiplier = dict(us=1e-6,
@@ -101,9 +106,28 @@ class BaseTable(object):
         
         self.timeunit = self.group._v_attrs['timeunit']
         
+        self._expand_description()
+    
+    def _expand_description(self):
+        """Walk the mro tree backwards and update the _description dict.
+        Any keys with value None at the end, should be removed.
+        """
+        new_descr = dict()
+        for cls in reversed(self.__class__.__mro__):
+            if hasattr(cls, '_description'):
+                new_descr.update(cls._description)
+        
+        for k, v in new_descr.items():
+            if v is None:
+                new_descr.pop(k)
+        
+        self._description = new_descr
+        
+        
     def create(self):
         self.node = self.group._v_file.createTable(self.group, self._name, 
-                                                   self._type, self._title)
+                                                   self._description, 
+                                                   self._title)
     
     def add(self):
         NotImplementedError()
@@ -238,47 +262,85 @@ class BaseTable(object):
 # PyDatastorage derived Table definitions
 #------------------------------------------------------------------------------
         
-class MeasurementTable(BaseTable):
+class BaseMeasurementTable(BaseTable):
     _name = 'Measurement'
-    _type = SeriesMeasurement
+#    _type = BaseSeriesMeasurement
     _title = 'Holds actual measurements'
+    _description = dict(MeasureID = UInt64Col(pos=0),
+                        TimeStamp = Int64Col(pos=1),
+                        DataTypeID = UInt16Col(pos=2),
+                        Value = Float64Col(pos=3, dflt=np.NaN),
+                        Stdev = Float64Col(pos=4, dflt=np.NaN),
+                        SeqNum = UInt32Col(pos=5, dflt=0),
+                        Masked = BoolCol(pos=6, dflt=False))
+                        # SensorEntityID = Int32Col(pos=7, dflt=-1)    # Commented because it is not used in all derived instances
 
+                        
+class SeriesMeasurementTable(BaseMeasurementTable):
+    _name = 'Measurement'
+#    _type = SeriesMeasurement
+    _title = 'Holds actual measurements'
+    _description = dict(SensorID = Int32Col(pos=7, dflt=-1))
+                    
     
 class SensorEntityTable(BaseTable):
     _name = 'Sensor'
-    _type = SensorEntity
+#    _type = SensorEntity
     _title = 'Information about individual sensors'
-
+    _description = dict(SensorID = Int32Col(pos=0),
+                        SensorType = StringCol(32, pos=2),
+                        CoordX = Float64Col(pos=3, dflt=np.NaN),
+                        CoordY = Float64Col(pos=4, dflt=np.NaN),
+                        CoordZ = Float64Col(pos=5, dflt=np.NaN))
+    
     
 class SensorPropertyTable(BaseTable):
     _name = 'SensorProperty'
-    _type = SensorProperty
+#    _type = SensorProperty
     _title = "Properties of individual sensors, e.g. " + \
              "calibration values or contact resistances"
+    _description = dict(SensorID = Int32Col(pos=0),
+                        TimeStamp = Int64Col(pos=1),
+                        Name = StringCol(32, pos=2),
+                        DataTypeID = UInt16Col(pos=3),
+                        Value = Float64Col(pos=4, dflt=np.NaN),
+                        Stdev = Float64Col(pos=5, dflt=np.NaN),
+                        Masked = BoolCol(pos=6, dflt=False))
 
     
 class ParameterValueTable(BaseTable):
     _name = 'ParameterValue'
-    _type = ParameterValue
+#    _type = ParameterValue
     _title = "Table of measurement parameter values. " + \
              "Could be information such as excitation " + \
              "time, number of repeats in an average etc."
+    _description = dict(ParameterSetID = UInt64Col(pos=0),
+                        DataTypeID = UInt16Col(pos=1),
+                        Name = StringCol(32, pos=2),
+                        Value = Float64Col(pos=3, dflt=np.NaN))
 
+    
 class ParameterStringTable(BaseTable):
     _name = 'ParameterString'
-    _type = ParameterString
+#    _type = ParameterString
     _title = "Table of measurement parameter strings." + \
              "Could be information about which file the " + \
              "measurement was loaded from, what " + \
              "measurement configuration was used etc."
+    _description = dict(ParameterSetID = UInt64Col(pos=0),
+                        Name = StringCol(32, pos=1),
+                        Value = StringCol(255, pos=2))
 
              
 class DataFileTable(BaseTable):
     _name = 'DataFile'
-    _type = DataFileList
+#    _type = DataFileList
     _title = "Holds names of data files that were " + \
              "imported, and a flag to show that import " + \
              "was successful."
+    _description = dict(FileID = UInt32Col(pos=0),
+                        FileName = StringCol(255, pos=1),
+                        ImportComplete = BoolCol(pos=2))
 
     
 #------------------------------------------------------------------------------
@@ -286,7 +348,7 @@ class DataFileTable(BaseTable):
 #------------------------------------------------------------------------------
 
 class TimeSeriesDataSet(object):
-    _tables = dict(Measurement = MeasurementTable, 
+    _tables = dict(Measurement = SeriesMeasurementTable, 
                    Sensor = SensorEntityTable, 
                    SensorProperty = SensorPropertyTable,
                    ParameterValue = ParameterValueTable, 
