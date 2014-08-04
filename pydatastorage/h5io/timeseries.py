@@ -16,63 +16,6 @@ Even if the logger is relaunched with new measurement parameters, it could be
 considered part of the same time series.
 """
 
-
-#------------------------------------------------------------------------------
-# PyTables Table definitions
-#------------------------------------------------------------------------------
-
-#class BaseSeriesMeasurement(IsDescription):
-#    MeasureID = UInt64Col(pos=0)
-#    TimeStamp = Int64Col(pos=1)
-#    DataTypeID = UInt16Col(pos=2)
-#    Value = Float64Col(pos=3, dflt=np.NaN)
-#    Stdev = Float64Col(pos=4, dflt=np.NaN)
-#    SeqNum = UInt32Col(pos=5, dflt=0)
-#    Masked = BoolCol(pos=6, dflt=False)
-#    # SensorEntityID = Int32Col(pos=7, dflt=-1)    # Commented because it is not used in all derived instances
-#
-#    
-#class SeriesMeasurement(BaseSeriesMeasurement):
-#    SensorID = Int32Col(pos=7, dflt=-1)
-#    
-#
-#class SensorEntity(IsDescription):
-#    SensorID = Int32Col(pos=0)
-#    SensorType = StringCol(32, pos=2)
-#    CoordX = Float64Col(pos=3, dflt=np.NaN)
-#    CoordY = Float64Col(pos=4, dflt=np.NaN)
-#    CoordZ = Float64Col(pos=5, dflt=np.NaN)
-#
-#
-#class SensorProperty(IsDescription):
-#    SensorID = Int32Col(pos=0)
-#    TimeStamp = Int64Col(pos=1)
-#    Name = StringCol(32, pos=2)
-#    DataTypeID = UInt16Col(pos=3)
-#    Value = Float64Col(pos=4, dflt=np.NaN)
-#    Stdev = Float64Col(pos=5, dflt=np.NaN)
-#    Masked = BoolCol(pos=6, dflt=False)    
-#
-#    
-#
-#class ParameterValue(IsDescription):
-#    ParameterSetID = UInt64Col(pos=0)
-#    DataTypeID = UInt16Col(pos=1)
-#    Name = StringCol(32, pos=2)
-#    Value = Float64Col(pos=3, dflt=np.NaN)
-#    
-#    
-#class ParameterString(IsDescription):
-#    ParameterSetID = UInt64Col(pos=0)
-#    Name = StringCol(32, pos=1)
-#    Value = StringCol(255, pos=2)
-#
-#    
-#class DataFileList(IsDescription):
-#    FileID = UInt32Col(pos=0)
-#    FileName = StringCol(255, pos=1)
-#    ImportComplete = BoolCol(pos=2)
-
     
 #------------------------------------------------------------------------------
 # PyDatastorage abstract BaseTable definitions
@@ -83,7 +26,7 @@ class BaseTable(object):
 #    _type = None
     _title = ''
     _description = dict()
-    
+    _add_returns = None
     
     _timeunit_multiplier = dict(us=1e-6,
                                 ms=1e-3,
@@ -96,6 +39,8 @@ class BaseTable(object):
         self.group = group
         self.node = None
         
+        self._expand_description()
+        
         if self._name in self.group._v_children:
             self.node = self.group._v_children[self._name]
         else:
@@ -106,7 +51,6 @@ class BaseTable(object):
         
         self.timeunit = self.group._v_attrs['timeunit']
         
-        self._expand_description()
     
     def _expand_description(self):
         """Walk the mro tree backwards and update the _description dict.
@@ -129,15 +73,38 @@ class BaseTable(object):
                                                    self._description, 
                                                    self._title)
     
-    def add(self):
-        NotImplementedError()
+    def clear(self):
+        self.node.remove()
+        self.create()
+        self.group._v_file.flush()
     
+    def add(self, append=True, flush=True, **kwargs):
+        row = self.node.row
+        cols = self.node.cols._v_colnames
+        for k in cols:
+            if k in kwargs:
+                row[k] = kwargs[k]
+        
+        if append:
+            row.append()
+            if flush:
+                # Flush all write operations to file
+                self.node.flush()
+        
+        if isinstance(self._add_returns, (str, unicode)):
+            return kwargs[self._add_returns]
+        else:
+            return self._add_returns
+        
     def update(self):
-        NotImplementedError()
+        raise NotImplementedError()
     
     def delete(self):
-        NotImplementedError()
+        raise NotImplementedError()
 
+    def __len__(self):
+        return len(self.node)
+        
     def get_timestamp(self, datetime=None):
         """Convert the passed datetimes to timestamps according to the specified
         timeepoch and timeunit of the dataset. The timestamp is an integer value
@@ -256,7 +223,36 @@ class BaseTable(object):
             raise ValueError('Several DataTypes match {0}.'.format(cond))
             
         return rows['DataTypeID'][0]
+       
+    def exists(self, key, value, table=None):
+        if isinstance(value, (str, unicode)):
+            condition = '{0} == "{1}"'.format(key, value)
+        else:
+            condition = '{0} == {1}'.format(key, value)
         
+        if table is None:
+            ix = self.node.getWhereList(condition)
+        else:
+            ix = table.getWhereList(condition)
+        
+        if len(ix) == 0:
+            return False
+        else:
+            return True
+            
+    def get_next_id(self, key, table=None):
+        if table is None:
+            table = self.node
+
+        # is the flush necessary?
+        # table.flush()
+
+        if len(table)>0:
+            return np.max(table.cols.__dict__[key])+1
+        else:
+            return 0
+        
+                
 
 #------------------------------------------------------------------------------
 # PyDatastorage derived Table definitions
@@ -264,7 +260,6 @@ class BaseTable(object):
         
 class BaseMeasurementTable(BaseTable):
     _name = 'Measurement'
-#    _type = BaseSeriesMeasurement
     _title = 'Holds actual measurements'
     _description = dict(MeasureID = UInt64Col(pos=0),
                         TimeStamp = Int64Col(pos=1),
@@ -274,29 +269,74 @@ class BaseMeasurementTable(BaseTable):
                         SeqNum = UInt32Col(pos=5, dflt=0),
                         Masked = BoolCol(pos=6, dflt=False))
                         # SensorEntityID = Int32Col(pos=7, dflt=-1)    # Commented because it is not used in all derived instances
-
+    _add_returns = 'MeasureID'
                         
 class SeriesMeasurementTable(BaseMeasurementTable):
     _name = 'Measurement'
-#    _type = SeriesMeasurement
     _title = 'Holds actual measurements'
     _description = dict(SensorID = Int32Col(pos=7, dflt=-1))
-                    
+    _add_returns = 'MeasureID'
+    
+    def add(self, **kwargs):
+        # Determine MeasureID
+        if not 'MeasureID' in kwargs or kwargs['MeasureID'] is None:
+            if len(self.node)>0:
+                self.node.flush()
+                kwargs['MeasureID'] = self.get_next_id('MeasureID')
+            else:
+                kwargs['MeasureID'] = 0
+        
+        # Check for sensor with SensorID
+        if not 'SensorID' in kwargs or kwargs['SensorID'] is None:
+            raise TypeError('Required keyword argument "SensorID" must be '
+                                'included in the call to Measurement.add!')
+        
+        elif not self.exists('SensorID', kwargs['SensorID'], 
+                             table=self.group.Sensor):
+            err_str = 'Sensor with SensorID {0} does not exist.'
+            err_str = err_str.format(kwargs['SensorID'])
+            raise ValueError(err_str)
+        
+        # Check that TimeStamp is given
+        if not 'TimeStamp' in kwargs:
+            raise TypeError('Required keyword argument "TimeStamp" must be '
+                            'included in the call to SensorProperty.add!')
+        elif kwargs['TimeStamp'] is None:
+            raise ValueError('Required keyword argument "TimeStamp" must '
+                'have integer value in the call to SensorProperty.add!')
+
+        
+        return super(SeriesMeasurementTable, self).add(**kwargs)
+        
     
 class SensorEntityTable(BaseTable):
     _name = 'Sensor'
-#    _type = SensorEntity
     _title = 'Information about individual sensors'
     _description = dict(SensorID = Int32Col(pos=0),
                         SensorType = StringCol(32, pos=2),
                         CoordX = Float64Col(pos=3, dflt=np.NaN),
                         CoordY = Float64Col(pos=4, dflt=np.NaN),
                         CoordZ = Float64Col(pos=5, dflt=np.NaN))
+    _add_returns = 'SensorID'
     
+    def add(self, **kwargs):
+        if not 'SensorID' in kwargs or kwargs['SensorID'] is None:
+#            if len(self)>0:
+            kwargs['SensorID'] = self.get_next_id('SensorID')
+#            else:
+#                kwargs['SensorID'] = 0
+        
+        elif self.exists('SensorID', kwargs['SensorID']):
+            err_str = 'Sensor with SensorID {0} already exists.'
+            err_str = err_str.format(kwargs['SensorID'])
+            raise ValueError(err_str)
+        
+        return super(SensorEntityTable, self).add(**kwargs)
+        
+            
     
 class SensorPropertyTable(BaseTable):
     _name = 'SensorProperty'
-#    _type = SensorProperty
     _title = "Properties of individual sensors, e.g. " + \
              "calibration values or contact resistances"
     _description = dict(SensorID = Int32Col(pos=0),
@@ -306,11 +346,33 @@ class SensorPropertyTable(BaseTable):
                         Value = Float64Col(pos=4, dflt=np.NaN),
                         Stdev = Float64Col(pos=5, dflt=np.NaN),
                         Masked = BoolCol(pos=6, dflt=False))
-
+    _add_returns = 'SensorID'
+    
+    def add(self, **kwargs):
+        # Check that TimeStamp is given
+        if not 'TimeStamp' in kwargs:
+            raise TypeError('Required keyword argument "TimeStamp" must be '
+                            'included in the call to SensorProperty.add!')
+        elif kwargs['TimeStamp'] is None:
+            raise ValueError('Required keyword argument "TimeStamp" must '
+                'have integer value in the call to SensorProperty.add!')
+            
+        # Check for sensor with SensorID
+        if not 'SensorID' in kwargs or kwargs['SensorID'] is None:
+            raise TypeError('Required keyword argument "SensorID" must be '
+                            'included in the call to SensorProperty.add!')
+        
+        elif not self.exists('SensorID', kwargs['SensorID'], 
+                             table=self.group.Sensor):
+            err_str = 'Sensor with SensorID {0} does not exist.'
+            err_str = err_str.format(kwargs['SensorID'])
+            raise ValueError(err_str)
+        
+        return super(SensorPropertyTable, self).add(**kwargs)
+            
     
 class ParameterValueTable(BaseTable):
     _name = 'ParameterValue'
-#    _type = ParameterValue
     _title = "Table of measurement parameter values. " + \
              "Could be information such as excitation " + \
              "time, number of repeats in an average etc."
@@ -318,11 +380,23 @@ class ParameterValueTable(BaseTable):
                         DataTypeID = UInt16Col(pos=1),
                         Name = StringCol(32, pos=2),
                         Value = Float64Col(pos=3, dflt=np.NaN))
-
+    _add_returns = 'ParameterSetID'
     
+    def add(self, **kwargs):
+        if not 'ParameterSetID' in kwargs or kwargs['ParameterSetID'] is None:
+            kwargs['ParameterSetID'] = self.get_next_id('ParameterSetID')
+        
+        return super(ParameterValueTable, self).add(**kwargs)
+    
+    def get_next_id(self, key):
+        # Must also look in ParameterString table to get next value...
+        id1 = super(ParameterValueTable, self).get_next_id(key)
+        id2 = super(ParameterValueTable, self).get_next_id(key, 
+                                                    self.group.ParameterString)
+        return np.max([id1, id2])
+            
 class ParameterStringTable(BaseTable):
     _name = 'ParameterString'
-#    _type = ParameterString
     _title = "Table of measurement parameter strings." + \
              "Could be information about which file the " + \
              "measurement was loaded from, what " + \
@@ -330,19 +404,121 @@ class ParameterStringTable(BaseTable):
     _description = dict(ParameterSetID = UInt64Col(pos=0),
                         Name = StringCol(32, pos=1),
                         Value = StringCol(255, pos=2))
+    _add_returns = 'ParameterSetID'
 
+    def add(self, **kwargs):
+        if not 'ParameterSetID' in kwargs or kwargs['ParameterSetID'] is None:
+            kwargs['ParameterSetID'] = self.get_next_id('ParameterSetID')
+        
+        return super(ParameterStringTable, self).add(**kwargs)
+    
+    def get_next_id(self, key):
+        # Must also look in ParameterValue table to get next value...
+        id1 = super(ParameterStringTable, self).get_next_id(key)
+        id2 = super(ParameterStringTable, self).get_next_id(key, 
+                                                    self.group.ParameterValue)
+        return np.max([id1, id2])
+    
              
 class DataFileTable(BaseTable):
     _name = 'DataFile'
-#    _type = DataFileList
     _title = "Holds names of data files that were " + \
              "imported, and a flag to show that import " + \
              "was successful."
     _description = dict(FileID = UInt32Col(pos=0),
                         FileName = StringCol(255, pos=1),
                         ImportComplete = BoolCol(pos=2))
-
+    _add_returns = 'FileID'
     
+    def add(self, **kwargs):
+        if not 'FileID' in kwargs or kwargs['FileID'] is None:
+            kwargs['FileID'] = self.get_next_id('FileID')
+        
+        return super(DataFileTable, self).add(**kwargs)
+    
+    def set_import_complete(self, file_id, value):
+        if value not in [True, False, 0, 1]:
+            raise ValueError('Value argument must be boolean True or False.')
+        
+        for row in self.node.where('FileID == {0}'.format(file_id)):
+            row['ImportComplete'] = value
+            row.update()
+        self.node.flush()
+
+        
+#------------------------------------------------------------------------------
+# ParameterSetWrapper definition
+#------------------------------------------------------------------------------
+
+class  ParameterSetWrapper(object):
+    _tables = dict(ParameterValue = ParameterValueTable, 
+                   ParameterString = ParameterStringTable)
+                   
+    def __init__(self, group=None):
+        self.group = group
+        self.node = None
+        
+        for n, t in self._tables.items():
+            setattr(self, n, t(self.group))
+        
+    def add(self, **kwargs):
+        if isinstance(kwargs['Value'], (str,unicode)):
+            return self.ParameterString.add(**kwargs)
+        else:
+            return self.ParameterValue.add(**kwargs)
+    
+    def get(self, ParameterSetID):
+        # return a list of rows
+        #result = []
+        #condition = 'ParameterSetID=={0}'.format(ParameterSetID)
+        ##for row in self.ParameterString.node.read_where(condition):
+        #for row in self.ParameterString.node:
+        #    if row['ParameterSetID'] == ParameterSetID:
+        #        result.append(row.fetch_all_fields())
+        ##for row in self.ParameterValue.node.read_where(condition):
+        #for row in self.ParameterValue.node:
+        #    if row['ParameterSetID'] == ParameterSetID:
+        #        result.append(row.fetch_all_fields())
+        #return result
+        
+        # return a dict, which means Names must be unique
+        #result = dict()
+        #condition = 'ParameterSetID=={0}'.format(ParameterSetID)
+        ##for row in self.ParameterString.node.read_where(condition):
+        #for row in self.ParameterString.node:
+        #    if row['ParameterSetID'] == ParameterSetID:
+        #        fullrow = row.fetch_all_fields()
+        #        result[fullrow['Name']] = fullrow['Value']
+        ##for row in self.ParameterValue.node.read_where(condition):
+        #for row in self.ParameterValue.node:
+        #    if row['ParameterSetID'] == ParameterSetID:
+        #        fullrow = row.fetch_all_fields()
+        #        r = dict(Value = fullrow['Value'],
+        #                 DataTypeID = fullrow['DataTypeID'])
+        #        result[fullrow['Name']] = r
+        #return result
+        
+        # return a list of dicts
+        result = []
+        condition = 'ParameterSetID=={0}'.format(ParameterSetID)
+        #for row in self.ParameterString.node.read_where(condition):
+        for row in self.ParameterString.node:
+            if row['ParameterSetID'] == ParameterSetID:
+                fullrow = row.fetch_all_fields()
+                r = dict(Name = fullrow['Name'],
+                         Value = fullrow['Value'])
+                result.append(r)
+        #for row in self.ParameterValue.node.read_where(condition):
+        for row in self.ParameterValue.node:
+            if row['ParameterSetID'] == ParameterSetID:
+                fullrow = row.fetch_all_fields()
+                r = dict(Name = fullrow['Name'],
+                         Value = fullrow['Value'],
+                         DataTypeID = fullrow['DataTypeID'])
+                result.append(r)
+        return result
+        
+        
 #------------------------------------------------------------------------------
 # DataSet definition
 #------------------------------------------------------------------------------
@@ -352,7 +528,8 @@ class TimeSeriesDataSet(object):
                    Sensor = SensorEntityTable, 
                    SensorProperty = SensorPropertyTable,
                    ParameterValue = ParameterValueTable, 
-                   ParameterString = ParameterStringTable, 
+                   ParameterString = ParameterStringTable,
+                   ParameterSet = ParameterSetWrapper,
                    DataFile = DataFileTable)
                    
     def __init__(self, h5file=None, group=None, name="", path="", title="", timeepoch=None, timeunit=None):
