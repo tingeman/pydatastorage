@@ -397,9 +397,19 @@ class BaseTable(object):
         
         # perform the lookup
         if table is None:
-            ix = self.node.getWhereList(condition)
+            try:
+                ix = self.node.getWhereList(condition)
+            except NotImplementedError:
+                # if this is Int64Col or other column type not supported in
+                # conditions, do it in pure python
+                return value in self.node.col(key)
         else:
-            ix = table.getWhereList(condition)
+            try:
+                ix = table.getWhereList(condition)
+            except NotImplementedError:
+                # if this is Int64Col or other column type not supported in
+                # conditions, do it in pure python
+                return value in table.col(key)
         
         if len(ix) == 0:
             return False
