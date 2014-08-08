@@ -9,11 +9,11 @@ import datetime as dt
 import numpy as np
 
 try:
-    import h5io.DataFile
+    import h5io.datastore
 except:
-    from ..h5io import DataFile
+    from ..h5io import datastore
     class h5io(object):
-        DataFile = DataFile
+        datastore = datastore
 
 try:
     import h5io.timelapse
@@ -79,8 +79,8 @@ unittest.TestCase.assertTupleEqual
 if __name__ == '__main__' and __package__ is None:
     sys.path.append(os.path.dirname(os.path.abspath('.')))
 
-global h5f
-h5f = None
+global dstore
+dstore = None
 module_path = os.path.dirname(os.path.abspath(
                             inspect.getfile(inspect.currentframe())))
 h5_file_path = os.path.join(module_path, 'h5_files')
@@ -91,7 +91,7 @@ h5_file_path = os.path.join(module_path, 'h5_files')
 # -----------------------------------------------------------------------------
 
 def setUpModule(*args, **kwargs):
-    global h5f
+    global dstore
 
     # Create new file (overwrite if exists)
     filename = os.path.join(h5_file_path, 'test1.h5')
@@ -100,13 +100,13 @@ def setUpModule(*args, **kwargs):
     if os.path.exists(filename):
         os.remove(filename)
         
-    h5f = h5io.DataFile.H5DataFile(filename, 
+    dstore = h5io.datastore.DataStore(filename, 
                                    'Test file for: test_h5io.py',
                                    mode='a')
-    h5f.open()
+    dstore.open()
     
 def tearDownModule(*args, **kwargs):
-    h5f.close()
+    dstore.close()
     
 
 # -----------------------------------------------------------------------------
@@ -139,7 +139,7 @@ class CreateTimeLapseDatasetTestCase(unittest.TestCase):
         # Create a TimeLapse data set
         tl1 = h5io.timelapse.TimeLapseDataSet(
                                         h5file=None, 
-                                        group=h5f.filehandle.root.DataSets,
+                                        group=dstore.h5file.root.DataSets,
                                         name=tl1_name,
                                         title=tl1_title)
         
@@ -160,7 +160,7 @@ class CreateTimeLapseDatasetTestCase(unittest.TestCase):
         
         # Create a second time lapse data set
         tl2 = h5io.timelapse.TimeLapseDataSet(
-                                h5file=h5f.filehandle, 
+                                h5file=dstore.h5file, 
                                 path='/DataSets/{}'.format(tl2_name),
                                 title=tl2_title)
         
@@ -175,7 +175,7 @@ class CreateTimeLapseDatasetTestCase(unittest.TestCase):
 
         # Now create a new instance of the data set created in tl1
         tl3 = h5io.timelapse.TimeLapseDataSet(
-                                        group=h5f.filehandle.root.DataSets,
+                                        group=dstore.h5file.root.DataSets,
                                         name=tl1_name)
         
         # Check that it is properly opened
@@ -199,7 +199,7 @@ class TimeLapseTablesTestCase(unittest.TestCase):
         self.pathname = '/DataSets'
                 
         self.tl = h5io.timelapse.TimeLapseDataSet(
-                                        group=h5f.filehandle.root.DataSets,
+                                        group=dstore.h5file.root.DataSets,
                                         name=self.tl_name,
                                         title=self.tl_title)
         
@@ -224,7 +224,7 @@ class TimeLapseTablesTestCase(unittest.TestCase):
         
         # Add a slice
         sdata = dict(SliceID = 0,
-                     TimeStamp = self.tl.TimeSlice.get_timestamp(self.date_str),
+                     TimeStamp = self.tl.get_timestamp(self.date_str),
                      ParameterSetID = -1)
         
         sid = self.tl.TimeSlice.add(**sdata)
@@ -275,8 +275,8 @@ class TimeLapseTablesTestCase(unittest.TestCase):
                     MeasureID = None,
                     SensorID = 0,
                     SliceID = None,
-                    TimeStamp = self.tl.Measurement.get_timestamp(self.date_str),
-                    DataTypeID = self.tl.Measurement.get_datatypeid(Name='R'),
+                    TimeStamp = self.tl.get_timestamp(self.date_str),
+                    DataTypeID = self.tl.get_datatypeid(Name='R'),
                     Value = 123.123,
                     Stdev = 0.123,
                     SeqNum = 0)
@@ -287,7 +287,7 @@ class TimeLapseTablesTestCase(unittest.TestCase):
         
         # Add a TimeSlice
         sldata = dict(SliceID = 0,
-                     TimeStamp = self.tl.TimeSlice.get_timestamp(self.date_str),
+                     TimeStamp = self.tl.get_timestamp(self.date_str),
                      ParameterSetID = -1)
         
         slid = self.tl.TimeSlice.add(**sldata)
@@ -320,9 +320,9 @@ class TimeLapseTablesTestCase(unittest.TestCase):
         # add sensor property
         spdata = dict(
                    SensorID = 0,
-                   TimeStamp = self.tl.SensorProperty.get_timestamp(self.date_str),
+                   TimeStamp = self.tl.get_timestamp(self.date_str),
                    Name = 'TestProperty',
-                   DataTypeID = self.tl.SensorProperty.get_datatypeid(Name='R'),
+                   DataTypeID = self.tl.get_datatypeid(Name='R'),
                    Value = 987.654,
                    Stdev = 1.734,
                    Masked = False,

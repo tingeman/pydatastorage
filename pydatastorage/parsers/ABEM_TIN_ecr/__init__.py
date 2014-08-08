@@ -36,7 +36,7 @@ class Parser(BaseParser):
         #print " "
         
         # Check if there are any sensors in table
-        nsensors = len(self.h5dataset.group.SensorEntity)
+        nsensors = len(self.h5dataset.group.Sensor)
         
         if nsensors == 0:
         # if no:
@@ -52,7 +52,7 @@ class Parser(BaseParser):
             # Add all Sensors to Sensors table
             added = 0
             for e in ERTlayout.iter_electrodes():
-                self.h5dataset.add_sensor(SensorID=e['enum'], 
+                self.h5dataset.Sensor.add(SensorID=e['enum'], 
                                           SensorType='Electrode',
                                           CoordX=e['UTMX'],
                                           CoordY=e['UTMY'],
@@ -72,7 +72,7 @@ class Parser(BaseParser):
 
             # Check that each electrode is present and correctly named
             for e in ERTlayout.iter_electrodes():
-                r = self.h5dataset.group.SensorEntity.read_where('SensorID=={0}'.format(e['enum']))
+                r = self.h5dataset.group.Sensor.read_where('SensorID=={0}'.format(e['enum']))
                 if not (r and 
                         r[0]['SensorType'] == 'Electrode' and 
                         np.allclose(r[0]['CoordX'], e['UTMX']) and
@@ -104,8 +104,9 @@ class Parser(BaseParser):
         relative_file = filename.replace(self.data_path, '')
         
         # Check if file is already in the data store
-        if self.h5dataset.has_file(relative_file):
-            if self.h5dataset.is_import_complete(filename=relative_file):
+        if self.h5dataset.DataFile.exists('FileName', relative_file):
+            if self.h5dataset.DataFile.is_import_complete(FileName=relative_file):
+                # File is already parsed, we can just return.
                 return False
             else:
                 raise InCompleteParseError('Previous attempt at importing this '
@@ -123,35 +124,36 @@ class Parser(BaseParser):
             print "   Parser error: {0}".format(e)
             return False
         
-        file_id = self.h5dataset.add_file(relative_file)
+        file_id = self.h5dataset.DataFile.add(FileName=relative_file)
         
         for d in ECRdata:
             # Handle Resistance
+            timestamp = self.h5dataset.get_timestamp(d['time'])
             kwgs = dict()
             kwgs['SensorID'] = d['eid']
-            kwgs['Time'] = d['time']
+            kwgs['TimeStamp'] = timestamp
             kwgs['Name'] = 'FocusOne'
             kwgs['DataTypeID'] = self.h5dataset.get_datatypeid(Name='R')
             kwgs['Value'] = d['V']/d['I']
             kwgs['Stdev'] = d['V']*d['err']/100/d['I']
             kwgs['Masked'] = False
-            self.h5dataset.add_sensor_property(append=True, flush=False, **kwgs)
+            self.h5dataset.SensorProperty.add(append=True, flush=False, **kwgs)
             
             # Handle current
             kwgs['DataTypeID'] = self.h5dataset.get_datatypeid(Name='I')
             kwgs['Value'] = d['I']
             kwgs['Stdev'] = np.NaN
             kwgs['Masked'] = False
-            self.h5dataset.add_sensor_property(append=True, flush=False, **kwgs)
+            self.h5dataset.SensorProperty.add(append=True, flush=False, **kwgs)
             
             # Handle stacks
             kwgs['DataTypeID'] = self.h5dataset.get_datatypeid(Name='Stacks')
             kwgs['Value'] = d['stacks']
             kwgs['Stdev'] = np.NaN
             kwgs['Masked'] = False
-            self.h5dataset.add_sensor_property(append=True, flush=False, **kwgs)
+            self.h5dataset.SensorProperty.add(append=True, flush=False, **kwgs)
         
-        self.h5dataset.set_import_complete(FileID=file_id, flush=True)
+        self.h5dataset.DataFile.set_import_complete(file_id, True)
         self.h5dataset.h5file.flush()
         
         # Times must be interpolated from start and end times, assuming all

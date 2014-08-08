@@ -8,11 +8,11 @@ import pdb
 import datetime as dt
 
 try:
-    import h5io.DataFile
+    import h5io.datastore
 except:
-    from ..h5io import DataFile
+    from ..h5io import datastore
     class h5io(object):
-        DataFile = DataFile
+        datastore = datastore
 
 try:
     import h5io.ert_timelapse
@@ -100,7 +100,7 @@ def setUpModule(*args, **kwargs):
     if os.path.exists(filename):
         os.remove(filename)
         
-    h5f = h5io.DataFile.H5DataFile(filename, 
+    h5f = h5io.datastore.DataStore(filename, 
                                    'Test file for: test_h5io.py',
                                    mode='a')
     h5f.open()
@@ -140,7 +140,7 @@ class CreateTimeLapseDatasetTestCase(unittest.TestCase):
         # Create a TimeLapse data set
         tl1 = h5io.ert_timelapse.ERTTimeLapseDataSet(
                                         h5file=None, 
-                                        group=h5f.filehandle.root.DataSets,
+                                        group=h5f.h5file.root.DataSets,
                                         name=tl1_name,
                                         title=tl1_title)
         
@@ -167,7 +167,7 @@ class CreateTimeLapseDatasetTestCase(unittest.TestCase):
         
         # Create a second time lapse data set
         tl2 = h5io.timelapse.TimeLapseDataSet(
-                                h5file=h5f.filehandle, 
+                                h5file=h5f.h5file, 
                                 path='/DataSets/{}'.format(tl2_name),
                                 title=tl2_title)
         
@@ -182,7 +182,7 @@ class CreateTimeLapseDatasetTestCase(unittest.TestCase):
 
         # Now create a new instance of the data set created in tl1
         tl3 = h5io.timelapse.TimeLapseDataSet(
-                                        group=h5f.filehandle.root.DataSets,
+                                        group=h5f.h5file.root.DataSets,
                                         name=tl1_name)
         
         # Check that it is properly opened
@@ -206,7 +206,7 @@ class TimeLapseTablesTestCase(unittest.TestCase):
         self.pathname = '/DataSets'
                 
         self.tl = h5io.ert_timelapse.ERTTimeLapseDataSet(
-                                        group=h5f.filehandle.root.DataSets,
+                                        group=h5f.h5file.root.DataSets,
                                         name=self.tl_name,
                                         title=self.tl_title)
         
@@ -338,8 +338,8 @@ class TimeLapseTablesTestCase(unittest.TestCase):
                     MeasureID = None,
                     QuadrupoleID = 0,
                     SliceID = None,
-                    TimeStamp = self.tl.Measurement.get_timestamp(self.date_str),
-                    DataTypeID = self.tl.Measurement.get_datatypeid(Name='R'),
+                    TimeStamp = self.tl.get_timestamp(self.date_str),
+                    DataTypeID = self.tl.get_datatypeid(Name='R'),
                     Value = 123.123,
                     Stdev = 0.123,
                     SeqNum = 0)
@@ -350,7 +350,7 @@ class TimeLapseTablesTestCase(unittest.TestCase):
         
         # Add a TimeSlice
         sldata = dict(SliceID = 0,
-                     TimeStamp = self.tl.TimeSlice.get_timestamp(self.date_str),
+                     TimeStamp = self.tl.get_timestamp(self.date_str),
                      ParameterSetID = -1)
         
         slid = self.tl.TimeSlice.add(**sldata)
@@ -392,8 +392,8 @@ class TimeLapseTablesTestCase(unittest.TestCase):
                     MeasureID = None,
                     QuadrupoleKey = '0;3;4;6',
                     SliceID = None,
-                    TimeStamp = self.tl.Measurement.get_timestamp(self.date_str),
-                    DataTypeID = self.tl.Measurement.get_datatypeid(Name='R'),
+                    TimeStamp = self.tl.get_timestamp(self.date_str),
+                    DataTypeID = self.tl.get_datatypeid(Name='R'),
                     Value = 123.123,
                     Stdev = 0.123,
                     SeqNum = 0)

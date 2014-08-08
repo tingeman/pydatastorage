@@ -574,7 +574,7 @@ class DataFileTable(BaseTable):
         
         return super(DataFileTable, self).add(**kwargs)
     
-    def set_import_complete(self, file_id, value):
+    def set_import_complete(self, FileID, value):
         """Set the ImportComplete flag for the File identified by FileID. 
         The flag may be set to True or False.
         
@@ -588,10 +588,23 @@ class DataFileTable(BaseTable):
         if value not in [True, False, 0, 1]:
             raise ValueError('Value argument must be boolean True or False.')
         
-        for row in self.node.where('FileID == {0}'.format(file_id)):
+        for row in self.node.where('FileID == {0}'.format(FileID)):
             row['ImportComplete'] = value
             row.update()
         self.node.flush()
+    
+    def is_import_complete(self, FileID=None, FileName=None):
+        if FileID is not None:
+            indices = self.group.DataFile.getWhereList('FileID=={0}'.format(FileID))
+        elif FileName:
+            indices = self.group.DataFile.getWhereList('FileName=="{0}"'.format(FileName))
+        else:
+            raise ValueError('No file identifier passed.')
+        
+        if len(indices) == 0:
+            raise ValueError('File not found in DataFile table')
+            
+        return self.group.DataFile[indices[0]]['ImportComplete']
 
         
 #------------------------------------------------------------------------------

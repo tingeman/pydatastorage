@@ -58,7 +58,57 @@ class DataTypeTable(BaseTable):
         (15, u'Depth',      u'd',              u'm',         u'Depth measurement'),
         (16, u'EC',         u'EC',             u'S/m',       u'Electrical conductivity'),
         (17, u'ALT',        u'ALT',            u'm',         u'Active Layer Thickness'),]
+
+        
+#------------------------------------------------------------------------------
+# Function to be bound to several classes
+#------------------------------------------------------------------------------
+
+def _get_datatypeid(h5file, **kwargs):
+    """Make a lookup for a DataTypeID in the DataType table located at the
+    root of the hdf5 file.
     
+    Parameters
+    ----------
+    kwargs : key=value pairs
+        Each key is one of ['Name', 'Unit', 'Symbol', 'Explanation']. The
+        method will look up the DataTypeID corresponding to the combination
+        of keys and values. E.g. Name='R' will look up the DataTypeID of 
+        a resistance measurement.
+    
+    Returns
+    -------
+    DataTypeID : int
+        The DataTypeID of the row returned by the lookup operation.
+    """
+    if not kwargs:
+        raise ValueError('No keyword arguments passed!')
+        
+    cols = ['Name', 'Symbol', 'Unit', 'Explanation']
+    
+    # Create the where condition
+    conditions = []
+    for c in cols:
+        if c in kwargs:
+            conditions.append('({0}=="{1}")'.format(c, kwargs[c]))
+    
+    if not conditions:
+        raise ValueError('Unknown keyword arguments passed!')
+        
+    cond = ' & '.join(conditions)
+    
+    # Now perform the lookup
+    rows = h5file.root.DataType.read_where(cond)
+    
+    # Raise errors if no or too many rows are returned (there should not be
+    # more than one)
+    if len(rows) == 0:
+        raise ValueError('DataType with {0} does not exist.'.format(cond))
+    elif len(rows) > 1:
+        raise ValueError('Several DataTypes match {0}.'.format(cond))
+    
+    return rows['DataTypeID'][0]
+        
 #------------------------------------------------------------------------------
 # DataStore class definitions
 #------------------------------------------------------------------------------
@@ -143,3 +193,22 @@ class DataStore(BaseGroup):
             self.h5file.close()
         except:
             pass
+    
+    def get_datatypeid(self, **kwargs):
+        """Make a lookup for a DataTypeID in the DataType table located at the
+        root of the hdf5 file.
+        
+        Parameters
+        ----------
+        kwargs : key=value pairs
+            Each key is one of ['Name', 'Unit', 'Symbol', 'Explanation']. The
+            method will look up the DataTypeID corresponding to the combination
+            of keys and values. E.g. Name='R' will look up the DataTypeID of 
+            a resistance measurement.
+        
+        Returns
+        -------
+        DataTypeID : int
+            The DataTypeID of the row returned by the lookup operation.
+        """
+        return _get_datatypeid(self.h5file, **kwargs)

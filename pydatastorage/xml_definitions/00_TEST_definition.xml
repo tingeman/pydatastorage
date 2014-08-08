@@ -34,7 +34,7 @@
 		<ERTTimeLapse>
 			<name>ERT_data</name>
 			<description>ERT timelapse for Test Station</description>
-			<timeepoch>2000-01-01 00:00:00+00:00</timeepoch>
+			<timeepoch>2005-01-01 00:00:00+00:00</timeepoch>
 			<timeunit>s</timeunit>
 			<parser>
 				<parser_name>test_parser_2</parser_name>

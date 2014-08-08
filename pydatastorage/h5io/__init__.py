@@ -1,8 +1,7 @@
-from DataFile import H5DataFile
-from TimeSeriesGroup import H5TimeSeriesGroup
-from TimeLapseGroup import H5TimeLapseGroup
-from ERTTimeLapseGroup import H5ERTTimeLapseGroup
-
+from datastore import DataStore
+from timeseries import TimeSeriesDataSet
+from timelapse import TimeLapseDataSet
+from ert_timelapse import ERTTimeLapseDataSet
 
 
 # This dictionary is used for chosing what type of dataset to handle.
@@ -12,7 +11,7 @@ from ERTTimeLapseGroup import H5ERTTimeLapseGroup
 # http://stackoverflow.com/questions/932069/building-a-minimal-plugin-architecture-in-python
 
 dataset_dict = {
-    'TimeSeries':   H5TimeSeriesGroup,
-    'TimeLapse':    H5TimeLapseGroup,
-    'ERTTimeLapse': H5ERTTimeLapseGroup
+    'TimeSeries':   TimeSeriesDataSet,
+    'TimeLapse':    TimeLapseDataSet,
+    'ERTTimeLapse': ERTTimeLapseDataSet
     }

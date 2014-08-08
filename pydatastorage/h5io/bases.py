@@ -3,6 +3,8 @@ import pdb
 import numpy as np
 import datetime as dt   
 import dateutil.parser
+
+import datastore
     
 #------------------------------------------------------------------------------
 # PyDatastorage abstract BaseTable definitions
@@ -194,51 +196,6 @@ class BaseTable(object):
     def __len__(self):
         """Return the number of rows in the table."""
         return len(self.node)
-    
-    def get_datatypeid(self, **kwargs):
-        """Make a lookup for a DataTypeID in the DataType table located at the
-        root of the hdf5 file.
-        
-        Parameters
-        ----------
-        kwargs : key=value pairs
-            Each key is one of ['Name', 'Unit', 'Symbol', 'Explanation']. The
-            method will look up the DataTypeID corresponding to the combination
-            of keys and values. E.g. Name='R' will look up the DataTypeID of 
-            a resistance measurement.
-        
-        Returns
-        -------
-        DataTypeID : int
-            The DataTypeID of the row returned by the lookup operation.
-        """
-        if not kwargs:
-            raise ValueError('No keyword arguments passed!')
-            
-        cols = ['Name', 'Symbol', 'Unit', 'Explanation']
-        
-        # Create the where condition
-        conditions = []
-        for c in cols:
-            if c in kwargs:
-                conditions.append('({0}=="{1}")'.format(c, kwargs[c]))
-        
-        if not conditions:
-            raise ValueError('Unknown keyword arguments passed!')
-            
-        cond = ' & '.join(conditions)
-        
-        # Now perform the lookup
-        rows = self.group._v_file.root.DataType.read_where(cond)
-        
-        # Raise errors if no or too many rows are returned (there should not be
-        # more than one)
-        if len(rows) == 0:
-            raise ValueError('DataType with {0} does not exist.'.format(cond))
-        elif len(rows) > 1:
-            raise ValueError('Several DataTypes match {0}.'.format(cond))
-        
-        return rows['DataTypeID'][0]
        
     def exists(self, key, value, table=None):
         """Check for existence of a certain value in a specific column of a 
@@ -342,14 +299,6 @@ class BaseTimeStampedTable(BaseTable):
     of timeseries or timelapse series.
     """
     
-    # CLASS VARIABLES  --------------------------------------------------------
-    _timeunit_multiplier = dict(us=1e-6,
-                                ms=1e-3,
-                                s=1.,
-                                m=60.,
-                                h=3600.,
-                                d=86400.)
-    
     # METHODS  ----------------------------------------------------------------
     def __init__(self, group=None, parent=None):
         """Create a Table or open an existing table.
@@ -384,6 +333,290 @@ class BaseTimeStampedTable(BaseTable):
                                 self.group._v_attrs['timeepoch'])
         self.timeunit = self.group._v_attrs['timeunit']
         
+        
+#------------------------------------------------------------------------------
+# BaseGroup definition
+#------------------------------------------------------------------------------
+
+class BaseGroup(object):
+    """Defines and creates/opens a TimeSeriesDataSet."""
+    _type = 'BaseGroup' # Describes the type of Node
+    _nodes = dict() # holds name and class of the child nodes (groups or tables)
+                    # of the dataset as key value pairs.
+    _title = "TitelOfGroup" # Holds the title of the group to be created/opened
+    
+    def __init__(self, h5file=None, group=None, name="", path="", parent=None):
+        """Create or open a DataSet.
+
+        Parameters
+        ----------
+        h5file : tables.file.File object (must be open)
+            An open pytables file object representing a hdf5 file. If a group 
+            is passed, the h5file may be omitted.
+            
+        group : tables.group.Group
+            A DataSet group in an open pytables hdf5 file. The group
+            and contained tables will be opened and referenced by the new class 
+            instance.
+            
+        name : string
+            Name of the DataSet. If the name parameter is passed, 
+            the class instance will look for a group with this name hanging
+            under the group specified in the group parameter. If such a group is
+            present, the DataSet will be configured to point the the
+            respective tables of this group. If it does not exist, the group and
+            tables will be created.
+            
+        path : string
+            If the group parameter is not specified, the path parameter is used
+            to determine the location of the dataset (in this case the name
+            parameter is not used). path must specify the full path to the
+            dataset. If it does not exist, corresponding groups and tables will
+            be created.
+        
+        title : string
+            The title of the data set group to be registered in the hdf5 file.
+        """
+
+        self.h5file = h5file
+        self.group = group
+        self.path = path
+        if name:
+            self._name = name
+        self.parent = parent
+        
+        if not h5file and self.group:
+            self.h5file = self.group._v_file
+        
+        if path and self.h5file and not group:
+            if path in self.h5file:
+                self.group = self.h5file.getNode(path)
+            else:
+                self.create()
+        
+        if self.group and self._name:
+            try:
+                self.group = self.group._v_children[self._name]
+            except KeyError:
+                self.create()
+                
+        if self.group:
+            self.path = self.group._v_pathname
+            self.title = self.group._v_attrs['TITLE']
+            if self.group._v_attrs['type'] != self._type:
+                raise TypeError('The group exists but has wrong type! '
+                                '({0})'.format(self.group._v_attrs['type']))
+
+            for n, cls in self._nodes.items():
+                setattr(self, n, cls(group=self.group, parent=self))
+        else:
+            raise IOError('The group does not exist and could not be created!')
+    
+    def create(self):
+        """Create a group in the hdf5 file referenced by the class instance, 
+        based on the path or group+name stored in self. Then create appropriate 
+        tables in that group.
+        """
+        
+        if self.group and self._name:
+            self.group = self.h5file.createGroup(self.group, self._name, 
+                                                 self._title)
+        elif self.path:
+            if self.path in self.h5file:
+                raise ValueError('Group already exists!')
+            
+            path_to_parent, group_name = os.path.split(self.path)
+            
+            self.group = self.h5file.createGroup(path_to_parent, group_name, 
+                                                 self.title)
+        
+        
+        self.group._v_attrs.type = self._type
+
+            
+#------------------------------------------------------------------------------
+# BaseDataSet definition
+#------------------------------------------------------------------------------
+
+class BaseDataSet(object):
+    """Defines and creates/opens a TimeSeriesDataSet."""
+    _type = 'BaseDataSet' # Describes the type of data set
+    _tables = dict() # holds name and class of the tables of the dataset as
+                     # key value pairs.
+    _timeunit_multiplier = dict(us=1e-6,
+                                ms=1e-3,
+                                s=1.,
+                                m=60.,
+                                h=3600.,
+                                d=86400.)
+
+    def __init__(self, h5file=None, group=None, name="", path="", title="", timeepoch=None, timeunit=None, SRID=None):
+        """Create or open a DataSet.
+
+        Parameters
+        ----------
+        h5file : tables.file.File object (must be open)
+            An open pytables file object representing a hdf5 file. If a group 
+            is passed, the h5file may be omitted.
+            
+        group : tables.group.Group
+            A DataSet group in an open pytables hdf5 file. The group
+            and contained tables will be opened and referenced by the new class 
+            instance.
+            
+        name : string
+            Name of the DataSet. If the name parameter is passed, 
+            the class instance will look for a group with this name hanging
+            under the group specified in the group parameter. If such a group is
+            present, the DataSet will be configured to point the the
+            respective tables of this group. If it does not exist, the group and
+            tables will be created.
+            
+        path : string
+            If the group parameter is not specified, the path parameter is used
+            to determine the location of the dataset (in this case the name
+            parameter is not used). path must specify the full path to the
+            dataset. If it does not exist, corresponding groups and tables will
+            be created.
+        
+        title : string
+            The title of the data set group to be registered in the hdf5 file.
+        
+        timeepoch : string  or datetime.datetime object
+            The base time for the data set. All TimeStamps represent the number
+            of time units (us, ms, s, hours, minutes or days) elapsed since the
+            time epoch. If a string is passed, it must be parseable by
+            dateutil.parser.parse.
+            
+        timeunit : string  (length 2 character)
+            The time unit used to track the time elapsed since the epoch.
+            Must be one of ['us', 'ms', 's', 'h', 'm', 'd']. 
+            
+        SRID : string  (default 'EPSG:4326')
+            The spatial reference id of the data set given as a string, e.g.
+            'epsg:32622' for UTM Zone 22N WGS84. All coordinates (e.g. of
+            sensor locations) should be converted to match, before storing.
+            This conversion is not yet automated, but should be easily
+            implemented using pyproj. The SRID parameter defaults to 
+            'EPSG:4326' corresponding to standard lat/lon WGS84. Does not
+            specify height system.
+        
+        Notes
+        -----
+        It is recommended to use a timezone-offset aware UTC time (by definition
+        has no dst) for the timeepoch of the dataset. This can be done by 
+        specifying a string like "2000-01-01 00:00:00+00:00".
+        
+        It should be up to the user to apply the final timezone formatting,
+        depending on the context of the presentation of the data.
+        """
+
+        self.h5file = h5file
+        self.group = group
+        self.path = path
+        self.name = name
+        self.title = title
+        self.timeepoch = None
+        self.timeunit = timeunit
+        self.SRID = SRID
+        
+        if self._type and self._type == 'BaseDataSet':
+            self._type = self.__class__.__name__
+        
+        if timeepoch is not None:
+            if isinstance(timeepoch, (str, unicode)):
+                self.timeepoch = dateutil.parser.parse(timeepoch)
+            elif isinstance(timeepoch, dt.datetime):
+                self.timeepoch = timeepoch
+            else:
+                raise TypeError('Unknown timeepoch type')
+        
+        if timeunit in ['us', 'ms', 's', 'm', 'h', 'd', '', None]:
+            self.timeunit = timeunit
+        else:
+            raise ValueError('Unknonwn time unit specification')
+        
+        if not h5file and self.group:
+            self.h5file = self.group._v_file
+        
+        if path and self.h5file and not group:
+            if path in self.h5file:
+                self.group = self.h5file.getNode(path)
+            else:
+                self.create()
+        
+        if self.group and self.name:
+            try:
+                self.group = self.group._v_children[self.name]
+            except KeyError:
+                self.create()
+                
+        if self.group:
+            self.path = self.group._v_pathname
+            self.title = self.group._v_attrs['TITLE']
+            if self.group._v_attrs['type'] != self._type:
+                raise TypeError('The group exists but has wrong type! '
+                                '({0})'.format(self.group._v_attrs['type']))
+
+            if self.SRID is not None:
+                if self.SRID and self.group._v_attrs['SRID'] != self.SRID:
+                    raise TypeError('The group exists but SRIDs do not match! '
+                              '(file: {0})'.format(self.group._v_attrs['SRID']))
+            else:
+                self.SRID = self.group._v_attrs['SRID']
+            
+            if self.timeepoch is not None:
+                if (dateutil.parser.parse(self.group._v_attrs['timeepoch']) != 
+                                          self.timeepoch):
+                    raise ValueError('The group exists but timeepochs do not match! '
+                                '(file: {0})'.format(self.group._v_attrs['timeepoch']))
+            else:
+                timeepoch = self.group._v_attrs['timeepoch']
+                self.timeepoch = dateutil.parser.parse(timeepoch)
+                
+            if self.timeunit:
+                if self.group._v_attrs['timeunit'] != self.timeunit:
+                    raise TypeError('The group exists but timeunits do not match! '
+                                '(file: {0})'.format(self.group._v_attrs['timeunit']))
+            else:
+                self.timeunit = self.group._v_attrs['timeunit']
+
+            for n, t in self._tables.items():
+                setattr(self, n, t(group=self.group, parent=self))
+        else:
+            raise IOError('The group does not exist and could not be created!')
+    
+    def create(self):
+        """Create a group in the hdf5 file referenced by the class instance, 
+        based on the path or group+name stored in self. Then create appropriate 
+        tables in that group.
+        """
+        
+        if self.group and self.name:
+            self.group = self.h5file.createGroup(self.group, self.name, 
+                                                 self.title)
+        elif self.path:
+            if self.path in self.h5file:
+                raise ValueError('Group already exists!')
+            
+            path_to_parent, group_name = os.path.split(self.path)
+            
+            self.group = self.h5file.createGroup(path_to_parent, group_name, 
+                                                 self.title)
+        
+        self.group._v_attrs.type = self._type
+        
+        if self.SRID:
+            self.group._v_attrs['SRID'] = self.SRID
+        else: 
+            self.group._v_attrs['SRID'] = 'EPSG:4326'  # Default to lat/lon WGS84
+            
+        if self.timeepoch is not None:
+            self.group._v_attrs.timeepoch = self.timeepoch.__str__()
+        else:
+            self.group._v_attrs.timeepoch = "2000-01-01 00:00:00+00:00"
+        self.group._v_attrs.timeunit = self.timeunit or 's'
+    
     def get_timestamp(self, datetime=None):
         """Convert the passed datetimes to timestamps according to the specified
         timeepoch and timeunit of the dataset. The timestamp is an integer value
@@ -505,278 +738,22 @@ class BaseTimeStampedTable(BaseTable):
             return timestamp
         else:
             return timestamp[0]
-
-        
-#------------------------------------------------------------------------------
-# BaseGroup definition
-#------------------------------------------------------------------------------
-
-class BaseGroup(object):
-    """Defines and creates/opens a TimeSeriesDataSet."""
-    _type = 'BaseGroup' # Describes the type of Node
-    _nodes = dict() # holds name and class of the child nodes (groups or tables)
-                    # of the dataset as key value pairs.
-    _title = "TitelOfGroup" # Holds the title of the group to be created/opened
     
-    def __init__(self, h5file=None, group=None, name="", path="", parent=None):
-        """Create or open a DataSet.
-
+    def get_datatypeid(self, **kwargs):
+        """Make a lookup for a DataTypeID in the DataType table located at the
+        root of the hdf5 file.
+        
         Parameters
         ----------
-        h5file : tables.file.File object (must be open)
-            An open pytables file object representing a hdf5 file. If a group 
-            is passed, the h5file may be omitted.
-            
-        group : tables.group.Group
-            A DataSet group in an open pytables hdf5 file. The group
-            and contained tables will be opened and referenced by the new class 
-            instance.
-            
-        name : string
-            Name of the DataSet. If the name parameter is passed, 
-            the class instance will look for a group with this name hanging
-            under the group specified in the group parameter. If such a group is
-            present, the DataSet will be configured to point the the
-            respective tables of this group. If it does not exist, the group and
-            tables will be created.
-            
-        path : string
-            If the group parameter is not specified, the path parameter is used
-            to determine the location of the dataset (in this case the name
-            parameter is not used). path must specify the full path to the
-            dataset. If it does not exist, corresponding groups and tables will
-            be created.
+        kwargs : key=value pairs
+            Each key is one of ['Name', 'Unit', 'Symbol', 'Explanation']. The
+            method will look up the DataTypeID corresponding to the combination
+            of keys and values. E.g. Name='R' will look up the DataTypeID of 
+            a resistance measurement.
         
-        title : string
-            The title of the data set group to be registered in the hdf5 file.
+        Returns
+        -------
+        DataTypeID : int
+            The DataTypeID of the row returned by the lookup operation.
         """
-
-        self.h5file = h5file
-        self.group = group
-        self.path = path
-        if name:
-            self._name = name
-        self.parent = parent
-        
-        if not h5file and self.group:
-            self.h5file = self.group._v_file
-        
-        if path and self.h5file and not group:
-            if path in self.h5file:
-                self.group = self.h5file.getNode(path)
-            else:
-                self.create()
-        
-        if self.group and self._name:
-            try:
-                self.group = self.group._v_children[self._name]
-            except KeyError:
-                self.create()
-                
-        if self.group:
-            self.path = self.group._v_pathname
-            self.title = self.group._v_attrs['TITLE']
-            if self.group._v_attrs['type'] != self._type:
-                raise TypeError('The group exists but has wrong type! '
-                                '({0})'.format(self.group._v_attrs['type']))
-
-            for n, cls in self._nodes.items():
-                setattr(self, n, cls(group=self.group, parent=self))
-        else:
-            raise IOError('The group does not exist and could not be created!')
-    
-    def create(self):
-        """Create a group in the hdf5 file referenced by the class instance, 
-        based on the path or group+name stored in self. Then create appropriate 
-        tables in that group.
-        """
-        
-        if self.group and self._name:
-            self.group = self.h5file.createGroup(self.group, self._name, 
-                                                 self._title)
-        elif self.path:
-            if self.path in self.h5file:
-                raise ValueError('Group already exists!')
-            
-            path_to_parent, group_name = os.path.split(self.path)
-            
-            self.group = self.h5file.createGroup(path_to_parent, group_name, 
-                                                 self.title)
-        
-        
-        self.group._v_attrs.type = self._type
-
-            
-#------------------------------------------------------------------------------
-# BaseDataSet definition
-#------------------------------------------------------------------------------
-
-class BaseDataSet(object):
-    """Defines and creates/opens a TimeSeriesDataSet."""
-    _type = 'BaseDataSet' # Describes the type of data set
-    _tables = dict() # holds name and class of the tables of the dataset as
-                     # key value pairs.
-                   
-    def __init__(self, h5file=None, group=None, name="", path="", title="", timeepoch=None, timeunit=None, SRID=None):
-        """Create or open a DataSet.
-
-        Parameters
-        ----------
-        h5file : tables.file.File object (must be open)
-            An open pytables file object representing a hdf5 file. If a group 
-            is passed, the h5file may be omitted.
-            
-        group : tables.group.Group
-            A DataSet group in an open pytables hdf5 file. The group
-            and contained tables will be opened and referenced by the new class 
-            instance.
-            
-        name : string
-            Name of the DataSet. If the name parameter is passed, 
-            the class instance will look for a group with this name hanging
-            under the group specified in the group parameter. If such a group is
-            present, the DataSet will be configured to point the the
-            respective tables of this group. If it does not exist, the group and
-            tables will be created.
-            
-        path : string
-            If the group parameter is not specified, the path parameter is used
-            to determine the location of the dataset (in this case the name
-            parameter is not used). path must specify the full path to the
-            dataset. If it does not exist, corresponding groups and tables will
-            be created.
-        
-        title : string
-            The title of the data set group to be registered in the hdf5 file.
-        
-        timeepoch : string  or datetime.datetime object
-            The base time for the data set. All TimeStamps represent the number
-            of time units (us, ms, s, hours, minutes or days) elapsed since the
-            time epoch. If a string is passed, it must be parseable by
-            dateutil.parser.parse.
-            
-        timeunit : string  (length 2 character)
-            The time unit used to track the time elapsed since the epoch.
-            Must be one of ['us', 'ms', 's', 'h', 'm', 'd']. 
-            
-        SRID : string  (default 'EPSG:4326')
-            The spatial reference id of the data set given as a string, e.g.
-            'epsg:32622' for UTM Zone 22N WGS84. All coordinates (e.g. of
-            sensor locations) should be converted to match, before storing.
-            This conversion is not yet automated, but should be easily
-            implemented using pyproj. The SRID parameter defaults to 
-            'EPSG:4326' corresponding to standard lat/lon WGS84. Does not
-            specify height system.
-        
-        Notes
-        -----
-        It is recommended to use a timezone-offset aware UTC time (by definition
-        has no dst) for the timeepoch of the dataset. This can be done by 
-        specifying a string like "2000-01-01 00:00:00+00:00".
-        
-        It should be up to the user to apply the final timezone formatting,
-        depending on the context of the presentation of the data.
-        """
-
-        self.h5file = h5file
-        self.group = group
-        self.path = path
-        self.name = name
-        self.title = title
-        self.timeepoch = None
-        self.timeunit = timeunit
-        self.SRID = SRID
-        
-        if timeepoch is not None:
-            if isinstance(timeepoch, (str, unicode)):
-                self.timeepoch = dateutil.parser.parse(timeepoch)
-            elif isinstance(timeepoch, dt.datetime):
-                self.timeepoch = timeepoch
-            else:
-                raise TypeError('Unknown timeepoch type')
-        
-        if timeunit in ['us', 'ms', 's', 'm', 'h', 'd', '', None]:
-            self.timeunit = timeunit
-        else:
-            raise ValueError('Unknonwn time unit specification')
-        
-        if not h5file and self.group:
-            self.h5file = self.group._v_file
-        
-        if path and self.h5file and not group:
-            if path in self.h5file:
-                self.group = self.h5file.getNode(path)
-            else:
-                self.create()
-        
-        if self.group and self.name:
-            try:
-                self.group = self.group._v_children[self.name]
-            except KeyError:
-                self.create()
-                
-        if self.group:
-            self.path = self.group._v_pathname
-            self.title = self.group._v_attrs['TITLE']
-            if self.group._v_attrs['type'] != self._type:
-                raise TypeError('The group exists but has wrong type! '
-                                '({0})'.format(self.group._v_attrs['type']))
-
-            if self.SRID is not None:
-                if self.SRID and self.group._v_attrs['SRID'] != self.SRID:
-                    raise TypeError('The group exists but SRIDs do not match! '
-                              '(file: {0})'.format(self.group._v_attrs['SRID']))
-            else:
-                self.SRID = self.group._v_attrs['SRID']
-            
-            if self.timeepoch is not None:
-                if (dateutil.parser.parse(self.group._v_attrs['timeepoch']) != 
-                                          self.timeepoch):
-                    raise ValueError('The group exists but timeepochs do not match! '
-                                '(file: {0})'.format(self.group._v_attrs['timeepoch']))
-            else:
-                timeepoch = self.group._v_attrs['timeepoch']
-                self.timeepoch = dateutil.parser.parse(timeepoch)
-                
-            if self.timeunit:
-                if self.group._v_attrs['timeunit'] != self.timeunit:
-                    raise TypeError('The group exists but timeunits do not match! '
-                                '(file: {0})'.format(self.group._v_attrs['timeunit']))
-            else:
-                self.timeunit = self.group._v_attrs['timeunit']
-
-            for n, t in self._tables.items():
-                setattr(self, n, t(group=self.group, parent=self))
-        else:
-            raise IOError('The group does not exist and could not be created!')
-    
-    def create(self):
-        """Create a group in the hdf5 file referenced by the class instance, 
-        based on the path or group+name stored in self. Then create appropriate 
-        tables in that group.
-        """
-        
-        if self.group and self.name:
-            self.group = self.h5file.createGroup(self.group, self.name, 
-                                                 self.title)
-        elif self.path:
-            if self.path in self.h5file:
-                raise ValueError('Group already exists!')
-            
-            path_to_parent, group_name = os.path.split(self.path)
-            
-            self.group = self.h5file.createGroup(path_to_parent, group_name, 
-                                                 self.title)
-        
-        self.group._v_attrs.type = self._type
-        
-        if self.SRID is not None:
-            self.group._v_attrs.SRID = self.SRID
-        else: 
-            self.group._v_attrs.SRID = 'EPSG:4326'  # Default to lat/lon WGS84
-            
-        if self.timeepoch is not None:
-            self.group._v_attrs.timeepoch = self.timeepoch.__str__()
-        else:
-            self.group._v_attrs.timeepoch = "2000-01-01 00:00:00+00:00"
-        self.group._v_attrs.timeunit = self.timeunit or 's'
+        return datastore._get_datatypeid(self.h5file, **kwargs)
