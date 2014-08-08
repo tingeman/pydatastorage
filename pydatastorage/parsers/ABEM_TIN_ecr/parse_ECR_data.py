@@ -102,14 +102,19 @@ class ECR_file(object):
                         
             # Last line holds the end of test time in the comment.
             time_string = c.split(': Electrode test terminated.')[0]
+
+            # This line corrects a mistake in a single file...
+            time_string = time_string.replace('()','')                
+                
             # the file uses non-standard timezone designation (UTX-XX:XX)
             # convert this to the standard designation -XX:XX
-            time_string.replace('(UTC','').replace(')','')
+            time_string = time_string.replace('(UTC','').replace(')','')
             
             try:
                 self.end_time = dateutil.parser.parse(time_string)
             except:
                 # end time is not present, or badly formatted
+                # this will result in an estimated 10 sec measurement interval.
                 pass
             
             if self.data.shape[0]>0 and self.start_time:

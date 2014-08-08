@@ -14,7 +14,7 @@ import tables
 if __name__ == '__main__' and __package__ is None:
     sys.path.append(os.path.dirname(os.path.abspath('.')))
 
-import h5io.DataFile
+import h5io.datastore
 import h5io.timeseries
 
 
@@ -56,14 +56,14 @@ unittest.TestCase.assertTrue
 unittest.TestCase.assertTupleEqual
 """ 
 
-h5f = None
+dstore = None
 module_path = os.path.dirname(os.path.abspath(
                             inspect.getfile(inspect.currentframe())))
 h5_file_path = os.path.join(module_path, 'h5_files')
 
 
 def setUpModule(*args, **kwargs):
-    global h5f, h5f_reopen
+    global dstore, dstore_reopen
 
     # Create new file (overwrite if exists)
     filename = os.path.join(h5_file_path, 'test1.h5')
@@ -72,14 +72,14 @@ def setUpModule(*args, **kwargs):
     if os.path.exists(filename):
         os.remove(filename)
         
-    h5f = h5io.DataFile.H5DataFile(filename, 
+    dstore = h5io.datastore.DataStore(filename, 
                                    'Test file for: test_h5io.py',
                                    mode='a')
-    h5f.open()
+    dstore.open()
     
     
 def tearDownModule(*args, **kwargs):
-    h5f.close()
+    dstore.close()
 
     
 
@@ -102,7 +102,7 @@ class CreateDatasetTestCase(unittest.TestCase):
         
         ts1 = h5io.timeseries.TimeSeriesDataSet(
                                         h5file=None, 
-                                        group=h5f.filehandle.root.DataSets,
+                                        group=dstore.h5file.root.DataSets,
                                         name=ts1_name,
                                         title=ts1_title)
         
@@ -113,7 +113,7 @@ class CreateDatasetTestCase(unittest.TestCase):
         self.assertEquals(ts1.group._v_title, ts1_title)
 
         ts2 = h5io.timeseries.TimeSeriesDataSet(
-                                h5file=h5f.filehandle, 
+                                h5file=dstore.h5file, 
                                 path='/DataSets/{}'.format(ts2_name),
                                 title=ts2_title)
 
@@ -124,7 +124,7 @@ class CreateDatasetTestCase(unittest.TestCase):
         self.assertEquals(ts2.group._v_title, ts2_title)
 
         ts3 = h5io.timeseries.TimeSeriesDataSet(
-                                        group=h5f.filehandle.root.DataSets,
+                                        group=dstore.h5file.root.DataSets,
                                         name=ts1_name)
         
         self.assertIsInstance(ts3, h5io.timeseries.TimeSeriesDataSet)
@@ -146,7 +146,7 @@ class TimeSeriesDataSetTestCase(unittest.TestCase):
         self.pathname = '/DataSets'
                 
         self.ts = h5io.timeseries.TimeSeriesDataSet(
-                                        group=h5f.filehandle.root.DataSets,
+                                        group=dstore.h5file.root.DataSets,
                                         name=self.ts_name,
                                         title=self.ts_title)
         
@@ -163,34 +163,34 @@ class TimeSeriesDataSetTestCase(unittest.TestCase):
         
         with self.assertRaises(TypeError):
             h5io.timeseries.TimeSeriesDataSet(
-                                            group=h5f.filehandle.root.DataSets,
+                                            group=dstore.h5file.root.DataSets,
                                             name=self.ts_name,
                                             timeepoch=123)
         
         # date is time zone unaware, so it should not compare to epoch
         with self.assertRaises(TypeError):
             h5io.timeseries.TimeSeriesDataSet(
-                                            group=h5f.filehandle.root.DataSets,
+                                            group=dstore.h5file.root.DataSets,
                                             name=self.ts_name,
                                             timeepoch=self.date_tz_unaware)
 
         # Should raise ValueError as the dates do not match.
         with self.assertRaises(ValueError):
             h5io.timeseries.TimeSeriesDataSet(
-                                            group=h5f.filehandle.root.DataSets,
+                                            group=dstore.h5file.root.DataSets,
                                             name=self.ts_name,
                                             timeepoch=self.date_tz_aware)
         
         # Should raise ValueError as the dates do not match.
         with self.assertRaises(ValueError):
             h5io.timeseries.TimeSeriesDataSet(
-                                            group=h5f.filehandle.root.DataSets,
+                                            group=dstore.h5file.root.DataSets,
                                             name=self.ts_name,
                                             timeepoch=self.date_str)
         
         # Should be ok as the dates do match.
         ts = h5io.timeseries.TimeSeriesDataSet(
-                                        group=h5f.filehandle.root.DataSets,
+                                        group=dstore.h5file.root.DataSets,
                                         name=self.ts_name,
                                         timeepoch=self.epoch)
         
@@ -205,7 +205,7 @@ class TimeSeriesDataSetTestCase(unittest.TestCase):
         # inherit from, so if one table is correctly constructed, they all will
         # be.
         mtab = h5io.timeseries.SeriesMeasurementTable(
-                    h5f.filehandle.root.DataSets.TestTimeSeries)
+                    dstore.h5file.root.DataSets.TestTimeSeries)
         self.assertIsInstance(mtab, h5io.timeseries.SeriesMeasurementTable)
         self.assertTrue(hasattr(mtab, 'add'))
         self.assertTrue(hasattr(mtab, 'update'))
@@ -240,21 +240,21 @@ class TimeSeriesDataSetTestCase(unittest.TestCase):
    
     def test_timestamp_conversion(self):
         tab = h5io.timeseries.SeriesMeasurementTable(
-                        h5f.filehandle.root.DataSets.TestTimeSeries)
+                        dstore.h5file.root.DataSets.TestTimeSeries)
 
         t = dt.datetime.utcnow().replace(tzinfo=dateutil.tz.tzutc())
-        ts = tab.get_timestamp(t)
+        ts = self.ts.get_timestamp(t)
         self.assertIsInstance(ts, long)
         
-        t2 = tab.get_time(ts)
+        t2 = self.ts.get_time(ts)
         self.assertEquals(t.replace(microsecond=0),t2)
         
     def test_get_datatypeid(self):
-        datatypeid = self.ts.Measurement.get_datatypeid(Name='R')
+        datatypeid = self.ts.get_datatypeid(Name='R')
         self.assertEquals(datatypeid, 5)
         
         with self.assertRaises(ValueError):
-            datatypeid = self.ts.Measurement.get_datatypeid(Name=
+            datatypeid = self.ts.get_datatypeid(Name=
                                                         'This does not exist')
 
     def test_sensor_table(self):
@@ -308,8 +308,8 @@ class TimeSeriesDataSetTestCase(unittest.TestCase):
         
         # data to add to measurement table
         mdata = dict(
-                    TimeStamp = self.ts.Measurement.get_timestamp(self.date_str),
-                    DataTypeID = self.ts.Measurement.get_datatypeid(Name='R'),
+                    TimeStamp = self.ts.get_timestamp(self.date_str),
+                    DataTypeID = self.ts.get_datatypeid(Name='R'),
                     Value = 123.123,
                     Stdev = 0.123,
                     SensorID = 0)
@@ -356,9 +356,9 @@ class TimeSeriesDataSetTestCase(unittest.TestCase):
         # Add a sensorproperty
         spdata = dict(
                    SensorID = 0,
-                   TimeStamp = self.ts.SensorProperty.get_timestamp(self.date_tz_aware),
+                   TimeStamp = self.ts.get_timestamp(self.date_tz_aware),
                    Name = 'TestProperty',
-                   DataTypeID = self.ts.SensorProperty.get_datatypeid(Name='R'),
+                   DataTypeID = self.ts.get_datatypeid(Name='R'),
                    Value = 987.654,
                    Stdev = 1.734,
                    Masked = False)
@@ -408,7 +408,7 @@ class TimeSeriesDataSetTestCase(unittest.TestCase):
         pvdata = dict(
                    ParameterSetID = 0,
                    Name = 'TestParameter',
-                   DataTypeID = self.ts.ParameterValue.get_datatypeid(Name='Stacks'),
+                   DataTypeID = self.ts.get_datatypeid(Name='Stacks'),
                    Value = 10)
         
         psid = self.ts.ParameterValue.add(**pvdata)
@@ -457,7 +457,7 @@ class TimeSeriesDataSetTestCase(unittest.TestCase):
                       Value = 'TestString')
         
         pvdata = dict(Name = 'TestParameter',
-                      DataTypeID = pvt.get_datatypeid(Name='Stacks'),
+                      DataTypeID = self.ts.get_datatypeid(Name='Stacks'),
                       Value = 10)
         
         psid = pst.add(**psdata)
@@ -490,7 +490,7 @@ class TimeSeriesDataSetTestCase(unittest.TestCase):
         
         # add second (value) parameter to new parameter set
         pvdata = dict(Name = 'TestValue',
-                      DataTypeID = pvt.get_datatypeid(Name='Stacks'),
+                      DataTypeID = self.ts.get_datatypeid(Name='Stacks'),
                       Value = 10)
         
         psid = pvt.add(**pvdata)
