@@ -52,8 +52,9 @@ class DataStorageTagProcessor(BaseTagProcessor):
                 setattr(self, tag, None)
         
         # Now open or create the h5 file and process the children
-        with h5io.H5DataFile(self.h5filename, self.h5filetitle) as self.h5file:
-            self.group = self.h5file.root
+        with h5io.DataStore(self.h5filename, self.h5filetitle) as self.datastore:
+            self.group = self.datastore.root
+            self.h5file = self.datastore.h5file
             self.process_children(**kwargs)
         
     def station(self, element, **kwargs):
@@ -115,9 +116,9 @@ class ERTTimeLapseTagProcessor(BaseTagProcessor):
                 setattr(self, tag, node.text)
                 self.element.remove(node)
         
-        self.h5dataset = h5io.H5ERTTimeLapseGroup(h5file,
+        self.h5dataset = h5io.ERTTimeLapseDataSet(h5file,
                                               path=self.path,
-                                              description=self.description,
+                                              title=self.description,
                                               SRID=self.SRID,
                                               timeepoch=self.timeepoch,
                                               timeunit=self.timeunit)

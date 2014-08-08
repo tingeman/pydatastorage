@@ -23,7 +23,7 @@ class Parser(BaseParser):
         else:
             print "   (No files in list)"
             
-        print "-- H5DataSetGroup type: {0}".format(self.h5dataset.type)
+        print "-- H5DataSetGroup type: {0}".format(self.h5dataset._type)
         print "-- KeyWord arguments:"
         if kwargs:
             for k,v in kwargs.items():
