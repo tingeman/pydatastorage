@@ -462,7 +462,7 @@ class BaseDataSet(object):
     _tables = dict() # holds name and class of the tables of the dataset as
                      # key value pairs.
                    
-    def __init__(self, h5file=None, group=None, name="", path="", title="", timeepoch=None, timeunit=None):
+    def __init__(self, h5file=None, group=None, name="", path="", title="", timeepoch=None, timeunit=None, SRID=None):
         """Create or open a DataSet.
 
         Parameters
@@ -492,6 +492,7 @@ class BaseDataSet(object):
             be created.
         
         title : string
+            The title of the data set group to be registered in the hdf5 file.
         
         timeepoch : string  or datetime.datetime object
             The base time for the data set. All TimeStamps represent the number
@@ -502,6 +503,13 @@ class BaseDataSet(object):
         timeunit : string  (length 2 character)
             The time unit used to track the time elapsed since the epoch.
             Must be one of ['us', 'ms', 's', 'h', 'm', 'd']. 
+            
+        SRID : string
+            The spatial reference id of the data set given as a string, e.g.
+            'epsg:32622' for UTM Zone 22N WGS84. All coordinates (e.g. of
+            sensor locations) should be converted to match, before storing.
+            This conversion is not yet automated, but should be easily
+            implemented using pyproj.
         
         Notes
         -----
@@ -520,6 +528,7 @@ class BaseDataSet(object):
         self.title = title
         self.timeepoch = None
         self.timeunit = timeunit
+        self.SRID = SRID
         
         if timeepoch is not None:
             if isinstance(timeepoch, (str, unicode)):
@@ -552,12 +561,17 @@ class BaseDataSet(object):
         if self.group:
             self.path = self.group._v_pathname
             self.title = self.group._v_attrs['TITLE']
-#            if self.group._v_attrs['type'] != self.type:
-#                raise TypeError('The group exists but has wrong type! '
-#                                '({0})'.format(self.group._v_attrs['type']))
-#            if self.SRID and self.group._v_attrs['SRID'] != self.SRID:
-#                raise TypeError('The group exists but SRIDs do not match! '
-#                                '(file: {0})'.format(self.group._v_attrs['SRID']))
+            if self.group._v_attrs['type'] != self._type:
+                raise TypeError('The group exists but has wrong type! '
+                                '({0})'.format(self.group._v_attrs['type']))
+
+            if self.SRID is not None:
+                if self.SRID and self.group._v_attrs['SRID'] != self.SRID:
+                    raise TypeError('The group exists but SRIDs do not match! '
+                              '(file: {0})'.format(self.group._v_attrs['SRID']))
+            else:
+                self.SRID = self.group._v_attrs['SRID']
+            
             if self.timeepoch is not None:
                 if (dateutil.parser.parse(self.group._v_attrs['timeepoch']) != 
                                           self.timeepoch):
@@ -566,16 +580,15 @@ class BaseDataSet(object):
             else:
                 timeepoch = self.group._v_attrs['timeepoch']
                 self.timeepoch = dateutil.parser.parse(timeepoch)
-#                
-#            if self.timeunit:
-#                if self.group._v_attrs['timeunit'] != self.timeunit:
-#                    raise TypeError('The group exists but timeunits do not match! '
-#                                '(file: {0})'.format(self.group._v_attrs['timeunit']))
-#            else:
-#                self.timeunit = self.group._v_attrs['timeunit']
+                
+            if self.timeunit:
+                if self.group._v_attrs['timeunit'] != self.timeunit:
+                    raise TypeError('The group exists but timeunits do not match! '
+                                '(file: {0})'.format(self.group._v_attrs['timeunit']))
+            else:
+                self.timeunit = self.group._v_attrs['timeunit']
 
             for n, t in self._tables.items():
-                #self.__dict__[n] = t(self.group)
                 setattr(self, n, t(group=self.group, parent=self))
         else:
             raise IOError('The group does not exist and could not be created!')
@@ -598,8 +611,13 @@ class BaseDataSet(object):
             self.group = self.h5file.createGroup(path_to_parent, group_name, 
                                                  self.title)
         
-        #self.group._v_attrs.type = self.type
-        #self.group._v_attrs.SRID = self.SRID
+        self.group._v_attrs.type = self._type
+        
+        if self.SRID is not None:
+            self.group._v_attrs.SRID = self.SRID
+        else: 
+            self.group._v_attrs.SRID = 'EPSG:4326'  # Default to lat/lon WGS84
+            
         if self.timeepoch is not None:
             self.group._v_attrs.timeepoch = self.timeepoch.__str__()
         else:
