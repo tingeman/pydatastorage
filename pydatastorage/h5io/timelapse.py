@@ -1,7 +1,7 @@
 from tables import *
 import pdb
 
-from timeseries import BaseTable
+from bases import BaseTable
 from timeseries import TimeSeriesDataSet
 from timeseries import SeriesMeasurementTable, SensorEntityTable, \
                        ParameterValueTable, ParameterStringTable, \
