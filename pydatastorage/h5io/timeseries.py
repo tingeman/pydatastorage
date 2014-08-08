@@ -45,7 +45,7 @@ class BaseTable(object):
                                 d=86400.)
     
     # METHODS  ----------------------------------------------------------------
-    def __init__(self, group=None):
+    def __init__(self, group=None, parent=None):
         """Create a Table or open an existing table.
 
         Parameters
@@ -57,6 +57,10 @@ class BaseTable(object):
             it will be created, and the new table referenced by the new class 
             instance.
 
+        parent : h5io.bases.DataSet  (or decendant)
+            Pointer to the data set class instance containing this table 
+            class instance.
+        
         Notes
         -----
         If overriding the __init__ method, Subclasses of BaseTable should call 
@@ -66,6 +70,7 @@ class BaseTable(object):
         parent class of the current subclass. See method _expand_description for
         further information.
         """
+        self.parent = parent
         self.group = group
         self.node = None
         
@@ -437,7 +442,27 @@ class BaseTable(object):
             return np.max(table.cols.__dict__[key])+1
         else:
             return 0
+            
+    def get_max_id(self, key, table=None):
+        """Return the maximum value of the id in the specified index column.
         
+        Parameters
+        ----------
+        key : string  or  unicode
+            The name of the index column.
+        table : tables.table.Table object  (default None)
+            The table to search. if None is specified, this table will be used.
+        """
+        if table is None:
+            table = self.node
+
+        # is the flush necessary?
+        # table.flush()
+
+        if len(table)>0:
+            return np.max(table.cols.__dict__[key])
+        else:
+            raise ValueError('No rows in table.')
                 
 
 #------------------------------------------------------------------------------
@@ -1028,7 +1053,7 @@ class  ParameterSetWrapper(object):
     _tables = dict(ParameterValue = ParameterValueTable, 
                    ParameterString = ParameterStringTable)
                    
-    def __init__(self, group=None):
+    def __init__(self, group=None, parent=None):
         """Create or open the ParameterValue and ParameterString Tables for the
         dataset and make them available through this common interface.
 
@@ -1041,11 +1066,12 @@ class  ParameterSetWrapper(object):
             they will be created, and the new tables referenced by the new class 
             instance.
         """
+        self.parent = parent
         self.group = group
         self.node = None
         
         for n, t in self._tables.items():
-            setattr(self, n, t(self.group))
+            setattr(self, n, t(group=self.group, parent=parent))
         
     def add(self, **kwargs):
         """Add (append) a parameter value or string to the data set. A parameter
@@ -1305,7 +1331,7 @@ class TimeSeriesDataSet(object):
 
             for n, t in self._tables.items():
                 #self.__dict__[n] = t(self.group)
-                setattr(self, n, t(self.group))
+                setattr(self, n, t(group=self.group, parent=self))
         else:
             raise IOError('The group does not exist and could not be created!')
     
