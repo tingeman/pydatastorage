@@ -24,13 +24,6 @@ class BaseTable(object):
     _add_returns = None  # Name of parameter returned after adding a row.
                          # Override in subclasses.
     
-    _timeunit_multiplier = dict(us=1e-6,
-                                ms=1e-3,
-                                s=1.,
-                                m=60.,
-                                h=3600.,
-                                d=86400.)
-    
     # METHODS  ----------------------------------------------------------------
     def __init__(self, group=None, parent=None):
         """Create a Table or open an existing table.
@@ -70,12 +63,6 @@ class BaseTable(object):
         else:
             # ... or create new table, if it does not exist.
             self.create()
-        
-        # Get needed attributes from the group.
-        self.timeepoch = dateutil.parser.parse(
-                                self.group._v_attrs['timeepoch'])
-        self.timeunit = self.group._v_attrs['timeunit']
-        
     
     def _expand_description(self):
         """Walk the mro (method resolution order) tree backwards and update the 
@@ -109,10 +96,23 @@ class BaseTable(object):
     def create(self):
         """Create the table in the hdf5 file group referenced by the instance.
         """
+        if not self._description:
+            raise ValueError('The table must have some columns. Please populate'
+                             ' the _description class attribute.')
+         
+        if not self._name:
+            raise ValueError('The table must have a name. Please populate'
+                             ' the _name class attribute.')
+                             
         self.node = self.group._v_file.createTable(self.group, self._name, 
                                                    self._description, 
                                                    self._title)
-    
+        
+        if hasattr(self,'_fixture') and self._fixture:
+            for r in self._fixture:
+                kwargs = dict(zip(self.node.cols._v_colnames, r))
+                self.add(**kwargs)
+        
     def clear(self):
         """Clear the table (remove all rows). This is presently accomplished by
         deleting and recreating the entire table.
@@ -194,128 +194,6 @@ class BaseTable(object):
     def __len__(self):
         """Return the number of rows in the table."""
         return len(self.node)
-        
-    def get_timestamp(self, datetime=None):
-        """Convert the passed datetimes to timestamps according to the specified
-        timeepoch and timeunit of the dataset. The timestamp is an integer value
-        using the timeunit (us, ms, s, hours, minutes, days) as base unit and 
-        maximum precision (using s as time unit will resolve only seconds, any 
-        fractions will be cut away).
-        
-        Parameters
-        ----------
-        datetime : string  or  (iterable of) datetime.datetime object(s)
-            If a string is passed, it must be parsable by the dateutil.parser
-            parse function. The string format "2000-01-01 01:01:01+01:00" is
-            preferred. Both string and datetime objects must be time zone aware
-            if the timeepoch specified for the dataset is timezone aware.
-            If an iterable is passed, the elements must be datetime.datetime
-            objects.
-                
-        Returns
-        -------
-        timestamp :  (list of) long(s)
-            Integer representing the number of time units (us, ms, s, h, m, d 
-            as specified for the dataset) since the timeepoch.
-            If an iterable was passed to the method, a list of timestamps will
-            be returned.
-            
-        Notes
-        -----
-        If the timeepoch is timezone-offset aware, the datetime argument must
-        also be timezone-offset aware.
-        
-        Using timezone-offsets (like '-03:00' instead of 'Europe/Copenhagen')
-        ensures that no daylight savings time information is included.
-        
-        It is recommended to use UTC time (by definition has no dst) for the 
-        timeepoch of the dataset by appending '+00:00' to the epoch in the 
-        definition.        
-        """
-        def _get_timestamp(datetime):
-            # convert dt.datetime object to timestamp
-            ts = (datetime-self.timeepoch).total_seconds()
-            return long(ts*self._timeunit_multiplier[self.timeunit])
-        
-        iterable = True
-        
-        if isinstance(datetime, (str, unicode)):
-            # parse string to datetime object
-            datetime = [dateutil.parser.parse(datetime)]
-            iterable=False
-        
-        elif not hasattr(datetime, '__iter__'):
-            datetime = [datetime]
-            iterable = False
-            
-        timestamp = []
-        for ix in xrange(len(datetime)):
-            datetime[ix] = _get_timestamp(datetime[ix])
-            
-        if iterable:    
-            return datetime
-        else:
-            return datetime[0]
-            
-    def get_time(self, timestamp=None):
-        """Convert the passed timestamps to datetimes according to the specified
-        timeepoch and timeunit of the dataset. The timestamp is an integer value
-        using the timeunit (us, ms, s, hours, minutes, days) as base unit and 
-        maximum precision (using s as time unit will resolve only seconds, any 
-        fractions will be cut away).
-        
-        Parameters
-        ----------
-        timestamp : int  or  long  (or similar)
-            An integer representing the number of timeunits from the timeepoch. 
-            
-        Returns
-        -------
-        datetime : datetime.datetime object
-            The datetime object resulting from adding the number of timeunits
-            specified by timestamp to the datetime represented by the timeepoch
-            of the dataset.
-            
-        Notes
-        -----
-        If the timeepoch is timezone-offset aware, resulting datetime will also 
-        be timezone-offset aware.
-        """
-        def _get_time(timestamp):
-            """convert timestamp to dt.datetime object"""
-            if self.timeunit == 'd':
-                t = dt.timedelta(days=timestamp)
-            elif self.timeunit == 'h':
-                t = dt.timedelta(hours=timestamp)
-            elif self.timeunit == 'm':
-                t = dt.timedelta(minutes=timestamp)
-            elif self.timeunit == 's':
-                t = dt.timedelta(seconds=timestamp)
-            elif self.timeunit == 'ms':
-                t = dt.timedelta(milliseconds=timestamp)
-            elif self.timeunit == 'us':
-                t = dt.timedelta(microseconds=timestamp)
-                
-            return t+self.timeepoch
-        
-        iterable = True
-        
-        if isinstance(timestamp, (str, unicode)):
-            # parse string to datetime object
-            timestemp = [dateutil.parser.parse(datestamp)]
-            iterable=False
-        
-        elif not hasattr(timestamp, '__iter__'):
-            timestamp = [timestamp]
-            iterable = False
-            
-        for ix in xrange(len(timestamp)):
-            timestamp[ix] = _get_time(timestamp[ix])
-            
-        if iterable:    
-            return timestamp
-        else:
-            return timestamp[0]
     
     def get_datatypeid(self, **kwargs):
         """Make a lookup for a DataTypeID in the DataType table located at the
@@ -451,9 +329,286 @@ class BaseTable(object):
         else:
             raise ValueError('No rows in table.')
 
-
+            
 #------------------------------------------------------------------------------
-# DataSet definition
+# PyDatastorage abstract BaseTable definitions
+#------------------------------------------------------------------------------
+    
+class BaseTimeStampedTable(BaseTable):
+    """Base Table class intended for subclassing for specific tables.
+    Handles creation and/or opening of a table in a hdf5 file using the
+    pytables interface. It is meant for use as part of the h5io subpackage of 
+    the pydatastorage package for storing geo-oriented data series in the form
+    of timeseries or timelapse series.
+    """
+    
+    # CLASS VARIABLES  --------------------------------------------------------
+    _timeunit_multiplier = dict(us=1e-6,
+                                ms=1e-3,
+                                s=1.,
+                                m=60.,
+                                h=3600.,
+                                d=86400.)
+    
+    # METHODS  ----------------------------------------------------------------
+    def __init__(self, group=None, parent=None):
+        """Create a Table or open an existing table.
+
+        Parameters
+        ----------
+        group : tables.group.Group
+            A group in an open pytables hdf5 file. If the group contains a table
+            with the name specified in self._name, this table will be opened and
+            referenced by the new class instance. If the table does not exist,
+            it will be created, and the new table referenced by the new class 
+            instance.
+
+        parent : h5io.bases.DataSet  (or decendant)
+            Pointer to the data set class instance containing this table 
+            class instance.
+        
+        Notes
+        -----
+        If overriding the __init__ method, Subclasses of BaseTable should call 
+        the __init__ method of BaseTable, using the function 'super'. 
+        Specifically this call must be done before accessing the _description 
+        attribute, as this will be updated to reflect any columns defined in any
+        parent class of the current subclass. See method _expand_description for
+        further information.
+        """
+        
+        super(BaseTimeStampedTable, self).__init__(group, parent)
+        
+        # Get needed attributes from the group.
+        self.timeepoch = dateutil.parser.parse(
+                                self.group._v_attrs['timeepoch'])
+        self.timeunit = self.group._v_attrs['timeunit']
+        
+    def get_timestamp(self, datetime=None):
+        """Convert the passed datetimes to timestamps according to the specified
+        timeepoch and timeunit of the dataset. The timestamp is an integer value
+        using the timeunit (us, ms, s, hours, minutes, days) as base unit and 
+        maximum precision (using s as time unit will resolve only seconds, any 
+        fractions will be cut away).
+        
+        Parameters
+        ----------
+        datetime : string  or  (iterable of) datetime.datetime object(s)
+            If a string is passed, it must be parsable by the dateutil.parser
+            parse function. The string format "2000-01-01 01:01:01+01:00" is
+            preferred. Both string and datetime objects must be time zone aware
+            if the timeepoch specified for the dataset is timezone aware.
+            If an iterable is passed, the elements must be datetime.datetime
+            objects.
+                
+        Returns
+        -------
+        timestamp :  (list of) long(s)
+            Integer representing the number of time units (us, ms, s, h, m, d 
+            as specified for the dataset) since the timeepoch.
+            If an iterable was passed to the method, a list of timestamps will
+            be returned.
+            
+        Notes
+        -----
+        If the timeepoch is timezone-offset aware, the datetime argument must
+        also be timezone-offset aware.
+        
+        Using timezone-offsets (like '-03:00' instead of 'Europe/Copenhagen')
+        ensures that no daylight savings time information is included.
+        
+        It is recommended to use UTC time (by definition has no dst) for the 
+        timeepoch of the dataset by appending '+00:00' to the epoch in the 
+        definition.        
+        """
+        def _get_timestamp(datetime):
+            # convert dt.datetime object to timestamp
+            ts = (datetime-self.timeepoch).total_seconds()
+            return long(ts*self._timeunit_multiplier[self.timeunit])
+        
+        iterable = True
+        
+        if isinstance(datetime, (str, unicode)):
+            # parse string to datetime object
+            datetime = [dateutil.parser.parse(datetime)]
+            iterable=False
+        
+        elif not hasattr(datetime, '__iter__'):
+            datetime = [datetime]
+            iterable = False
+            
+        timestamp = []
+        for ix in xrange(len(datetime)):
+            datetime[ix] = _get_timestamp(datetime[ix])
+            
+        if iterable:    
+            return datetime
+        else:
+            return datetime[0]
+            
+    def get_time(self, timestamp=None):
+        """Convert the passed timestamps to datetimes according to the specified
+        timeepoch and timeunit of the dataset. The timestamp is an integer value
+        using the timeunit (us, ms, s, hours, minutes, days) as base unit and 
+        maximum precision (using s as time unit will resolve only seconds, any 
+        fractions will be cut away).
+        
+        Parameters
+        ----------
+        timestamp : int  or  long  (or similar)
+            An integer representing the number of timeunits from the timeepoch. 
+            
+        Returns
+        -------
+        datetime : datetime.datetime object
+            The datetime object resulting from adding the number of timeunits
+            specified by timestamp to the datetime represented by the timeepoch
+            of the dataset.
+            
+        Notes
+        -----
+        If the timeepoch is timezone-offset aware, resulting datetime will also 
+        be timezone-offset aware.
+        """
+        def _get_time(timestamp):
+            """convert timestamp to dt.datetime object"""
+            if self.timeunit == 'd':
+                t = dt.timedelta(days=timestamp)
+            elif self.timeunit == 'h':
+                t = dt.timedelta(hours=timestamp)
+            elif self.timeunit == 'm':
+                t = dt.timedelta(minutes=timestamp)
+            elif self.timeunit == 's':
+                t = dt.timedelta(seconds=timestamp)
+            elif self.timeunit == 'ms':
+                t = dt.timedelta(milliseconds=timestamp)
+            elif self.timeunit == 'us':
+                t = dt.timedelta(microseconds=timestamp)
+                
+            return t+self.timeepoch
+        
+        iterable = True
+        
+        if isinstance(timestamp, (str, unicode)):
+            # parse string to datetime object
+            timestemp = [dateutil.parser.parse(datestamp)]
+            iterable=False
+        
+        elif not hasattr(timestamp, '__iter__'):
+            timestamp = [timestamp]
+            iterable = False
+            
+        for ix in xrange(len(timestamp)):
+            timestamp[ix] = _get_time(timestamp[ix])
+            
+        if iterable:    
+            return timestamp
+        else:
+            return timestamp[0]
+
+        
+#------------------------------------------------------------------------------
+# BaseGroup definition
+#------------------------------------------------------------------------------
+
+class BaseGroup(object):
+    """Defines and creates/opens a TimeSeriesDataSet."""
+    _type = 'BaseGroup' # Describes the type of Node
+    _nodes = dict() # holds name and class of the child nodes (groups or tables)
+                    # of the dataset as key value pairs.
+    _title = "TitelOfGroup" # Holds the title of the group to be created/opened
+    
+    def __init__(self, h5file=None, group=None, name="", path="", parent=None):
+        """Create or open a DataSet.
+
+        Parameters
+        ----------
+        h5file : tables.file.File object (must be open)
+            An open pytables file object representing a hdf5 file. If a group 
+            is passed, the h5file may be omitted.
+            
+        group : tables.group.Group
+            A DataSet group in an open pytables hdf5 file. The group
+            and contained tables will be opened and referenced by the new class 
+            instance.
+            
+        name : string
+            Name of the DataSet. If the name parameter is passed, 
+            the class instance will look for a group with this name hanging
+            under the group specified in the group parameter. If such a group is
+            present, the DataSet will be configured to point the the
+            respective tables of this group. If it does not exist, the group and
+            tables will be created.
+            
+        path : string
+            If the group parameter is not specified, the path parameter is used
+            to determine the location of the dataset (in this case the name
+            parameter is not used). path must specify the full path to the
+            dataset. If it does not exist, corresponding groups and tables will
+            be created.
+        
+        title : string
+            The title of the data set group to be registered in the hdf5 file.
+        """
+
+        self.h5file = h5file
+        self.group = group
+        self.path = path
+        if name:
+            self._name = name
+        self.parent = parent
+        
+        if not h5file and self.group:
+            self.h5file = self.group._v_file
+        
+        if path and self.h5file and not group:
+            if path in self.h5file:
+                self.group = self.h5file.getNode(path)
+            else:
+                self.create()
+        
+        if self.group and self._name:
+            try:
+                self.group = self.group._v_children[self._name]
+            except KeyError:
+                self.create()
+                
+        if self.group:
+            self.path = self.group._v_pathname
+            self.title = self.group._v_attrs['TITLE']
+            if self.group._v_attrs['type'] != self._type:
+                raise TypeError('The group exists but has wrong type! '
+                                '({0})'.format(self.group._v_attrs['type']))
+
+            for n, cls in self._nodes.items():
+                setattr(self, n, cls(group=self.group, parent=self))
+        else:
+            raise IOError('The group does not exist and could not be created!')
+    
+    def create(self):
+        """Create a group in the hdf5 file referenced by the class instance, 
+        based on the path or group+name stored in self. Then create appropriate 
+        tables in that group.
+        """
+        
+        if self.group and self._name:
+            self.group = self.h5file.createGroup(self.group, self._name, 
+                                                 self._title)
+        elif self.path:
+            if self.path in self.h5file:
+                raise ValueError('Group already exists!')
+            
+            path_to_parent, group_name = os.path.split(self.path)
+            
+            self.group = self.h5file.createGroup(path_to_parent, group_name, 
+                                                 self.title)
+        
+        
+        self.group._v_attrs.type = self._type
+
+            
+#------------------------------------------------------------------------------
+# BaseDataSet definition
 #------------------------------------------------------------------------------
 
 class BaseDataSet(object):
