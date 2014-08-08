@@ -9,7 +9,7 @@ import datetime as dt
 import numpy as np
 
 try:
-    import h5io.timelapse
+    import h5io.DataFile
 except:
     from ..h5io import DataFile
     class h5io(object):
