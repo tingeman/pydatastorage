@@ -504,12 +504,14 @@ class BaseDataSet(object):
             The time unit used to track the time elapsed since the epoch.
             Must be one of ['us', 'ms', 's', 'h', 'm', 'd']. 
             
-        SRID : string
+        SRID : string  (default 'EPSG:4326')
             The spatial reference id of the data set given as a string, e.g.
             'epsg:32622' for UTM Zone 22N WGS84. All coordinates (e.g. of
             sensor locations) should be converted to match, before storing.
             This conversion is not yet automated, but should be easily
-            implemented using pyproj.
+            implemented using pyproj. The SRID parameter defaults to 
+            'EPSG:4326' corresponding to standard lat/lon WGS84. Does not
+            specify height system.
         
         Notes
         -----
