@@ -1,7 +1,7 @@
 from tables import *
 import pdb
 
-from bases import BaseTable
+from bases import BaseTable, BaseTimeStampedTable
 from timeseries import TimeSeriesDataSet
 from timeseries import SeriesMeasurementTable, SensorEntityTable, \
                        ParameterValueTable, ParameterStringTable, \
@@ -13,7 +13,7 @@ from timeseries import SensorPropertyTable as SeriesSensorPropertyTable
 # PyDatastorage derived Table definitions
 #------------------------------------------------------------------------------
 
-class TimeSliceTable(BaseTable):
+class TimeSliceTable(BaseTimeStampedTable):
     _name = 'TimeSlice'
     _title = "Defines time slices of the time lapse series. "
     _description = dict(SliceID = Int64Col(pos=0, dflt=0),

@@ -1,7 +1,7 @@
 from tables import *
 import pdb
 
-from bases import BaseTable
+from bases import BaseTable, BaseTimeStampedTable
 from timelapse import TimeLapseDataSet
 from timelapse import TimeSliceTable, \
                        SensorEntityTable, SensorPropertyTable, \

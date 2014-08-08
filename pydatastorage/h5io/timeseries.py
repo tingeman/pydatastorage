@@ -6,7 +6,7 @@ import dateutil.parser
 
 from tables import *
 
-from bases import BaseTable, BaseDataSet
+from bases import BaseTable, BaseTimeStampedTable, BaseDataSet
 
 """If a TimeSeries changes parameters along the way, it should be converted
 into a TimeLapse measurement, which has the capability of attaching parameters
@@ -22,7 +22,7 @@ considered part of the same time series.
 # PyDatastorage derived Table definitions
 #------------------------------------------------------------------------------
         
-class BaseMeasurementTable(BaseTable):
+class BaseMeasurementTable(BaseTimeStampedTable):
     """A base class for Measurement Table, meant for subclassing to define
     time series measurements and time lapse measurements.
     """
@@ -261,7 +261,7 @@ class SensorEntityTable(BaseTable):
         
             
     
-class SensorPropertyTable(BaseTable):
+class SensorPropertyTable(BaseTimeStampedTable):
     _name = 'SensorProperty'
     _title = "Properties of individual sensors, e.g. " + \
              "calibration values or contact resistances"
