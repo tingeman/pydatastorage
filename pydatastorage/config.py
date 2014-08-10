@@ -12,9 +12,12 @@ def etree_to_dict(t):
     children = list(t)
     if children:
         dd = defaultdict(list)
-        for dc in map(etree_to_attrdict, children):
+        for dc in map(etree_to_dict, children):
             for k, v in dc.iteritems():
-                dd[k].append(v)
+                if k == etree.Comment:
+                    dd['!FileComment!'].append(v)
+                else:
+                    dd[k].append(v)
         d = {t.tag: {k:v[0] if len(v) == 1 else v for k, v in dd.iteritems()}}
     if t.attrib:
         d[t.tag].update(('@' + k, v) for k, v in t.attrib.iteritems())
@@ -49,6 +52,10 @@ def dict_to_etree(d):
                 elif k.startswith('@'):
                     assert isinstance(v, basestring)
                     root.set(k[1:], v)
+                elif k == '!FileComment!':
+                    # This is from inside a <!--    --> tag, and it will not
+                    # end up in the same location, so drop it!
+                    pass
                 elif isinstance(v, list):
                     for e in v:
                         _to_etree(e, ET.SubElement(root, k))
