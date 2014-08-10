@@ -41,8 +41,10 @@
 				<parser_name>ABEM_ERIC_ohm</parser_name>
 				<data_path>%datadir%/ILU-ERT-01/SAS1000</data_path>
 				<file_pattern>*.ohm</file_pattern>
+				<file_pattern>*.zip</file_pattern>
 				<eZ_file>config/ILU-ERT-01.eZ</eZ_file>
 				<eWP_file>config/ILU-ERT-01.eWP</eWP_file>
+				<eWP_SRID>EPSG:32622</eWP_SRID>
 			</parser>
 			<parser>
 				<parser_name>ABEM_TIN_ecr</parser_name>
@@ -52,6 +54,7 @@
 				<file_pattern>ECR/*ECR*.txt</file_pattern>
 				<eZ_file>config/ILU-ERT-01.eZ</eZ_file>
 				<eWP_file>config/ILU-ERT-01.eWP</eWP_file>
+				<eWP_SRID>EPSG:32622</eWP_SRID>
 			</parser>
 
 			<instrument>
