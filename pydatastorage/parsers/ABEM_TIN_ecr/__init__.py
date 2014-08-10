@@ -113,8 +113,6 @@ class Parser(BaseParser):
                             'file terminated prematurely. '
                             'Aborting file {0}'.format(relative_file))
         
-                
-        # If it is, return without doing anything
         
         # Parse individual data points and add them to Sensor Properties table
         try:
@@ -125,6 +123,15 @@ class Parser(BaseParser):
             return False
         
         file_id = self.h5dataset.DataFile.add(FileName=relative_file)
+        
+        # Add a time slice
+        
+        timestamp = self.h5dataset.get_timestamp(ECRdata.start_time)
+        kwgs = dict()
+        kwgs['SliceID'] = None # Use next available ID
+        kwgs['TimeStamp'] = timestamp
+        kwgs['ParameterSetID'] = -1
+        SliceID = self.h5dataset.TimeSlice.add(**kwgs)
         
         for d in ECRdata:
             # Handle Resistance
@@ -137,6 +144,7 @@ class Parser(BaseParser):
             kwgs['Value'] = d['V']/d['I']
             kwgs['Stdev'] = d['V']*d['err']/100/d['I']
             kwgs['Masked'] = False
+            kwgs['SliceID'] = SliceID
             self.h5dataset.SensorProperty.add(append=True, flush=False, **kwgs)
             
             # Handle current
