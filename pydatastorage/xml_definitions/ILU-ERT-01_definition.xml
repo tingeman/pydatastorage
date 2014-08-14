@@ -45,6 +45,7 @@
 				<eZ_file>config/ILU-ERT-01.eZ</eZ_file>
 				<eWP_file>config/ILU-ERT-01.eWP</eWP_file>
 				<eWP_SRID>EPSG:32622</eWP_SRID>
+				<timezone>-03:00</timezone>   <!-- The timezone of times in the datafiles -->
 			</parser>
 			<parser>
 				<parser_name>ABEM_TIN_ecr</parser_name>

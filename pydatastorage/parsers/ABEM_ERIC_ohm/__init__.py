@@ -92,7 +92,7 @@ class Parser(BaseParser):
         pdb.set_trace()
         
         filecount = 0
-        # Parse individual data files
+        # Parse individual data files (should be either zip or ohm files)
         for filename in self.file_list:
             # if filename is a zip file:
             #     Get the list of ohm files inside zip file
@@ -116,12 +116,17 @@ class Parser(BaseParser):
                 for i in info:
                     # pt we don't handle subdirs inside zip-file
                     if i.filename.lower().endswith('.ohm'):
+                        # append any ohm file inside zip file to the file_list
                         file_list.append(i.filename)
             else:
+                # if this is not a zip-file, just append the name to file_list
                 file_list.append(filename)
             
             print file_list
             
+            # now parse each file in file_list...
+            # ... this will contain a single ohm file, or
+            # ... all the ohm-files inside a single zip file.
             for f in file_list:
                 success = self.parse_file(f, **kwargs)
                 if success:
@@ -151,24 +156,52 @@ class Parser(BaseParser):
                             'Aborting file {0}'.format(relative_file))
         
         # All of the measurements are inside zip-files.
-        # The zip files may or may not contain several ohm files.
-        # should it be handled here, or in the main parser?
-        
-        # Let us pass an extra parameter called zip-file from main parser.
-        # If zip_file is not None, parse_file will look inside the zip file
-        # for the filename passed.
-        
-        # In this way everything here is generic for one file, and all the 
-        # file listing and handling is left to the parse method!
+        # The zip files may or may not contain several ohm files, but
+        # this is handled in the main parser method. Here we should just
+        # worry about the filename passed. This file may be inside a zip file, 
+        # in which case the zip_file argument is present.
+
         ohm_file = ERT_data.read_ohm_data(filename,
                                           zip_file=kwargs.pop('zip_file', None),
                                           eWPfile=self.eWP_file,
                                           eZfile=self.eZ_file,
                                           SRID=self.SRID)
+
+        # Add the data file to the file list in the dataset
+        file_id = self.h5dataset.DataFile.add(FileName=relative_file)
         
-        # Parse instrument parameters... are they inside ohm file?
-        # Check if they are identical to previous time slice
+        # Add a time slice
+        
+        # Get the timezone designator
+        tz = kwargs.pop('timezone','+00:00') # assume UTC time if no tz given
+        m = re.search('([zZ]{0,1})([-+]{0,1})([0-9]{2})[:]*([0-9]{2})', tz)
+        
+        z, sign, hrs, min = m.groups
+        tz_secs = int(hrs)*3600+int(min)*60
+        if sign == '-':
+            tz_secs = tz_secs*-1
+        
+        tzinfo = dateutil.tz.tzoffset(None, tz_secs)
+        
+        
+        # Prepare and add TimeSlice for this dataset
+        start_time = ohm_file.start_time.relplace(tzinfo=tzinfo)
+        timestamp = self.h5dataset.get_timestamp(start_time)
+        kwgs = dict()
+        kwgs['SliceID'] = None # Use next available ID
+        kwgs['TimeStamp'] = timestamp
+        kwgs['ParameterSetID'] = -1
+        SliceID = self.h5dataset.TimeSlice.add(**kwgs)
+        
+#        # Get the ParameterSetID recorded for this TimeSlice
+#        ParameterSetID = self.h5dataset.TimeSlice['ParameterSetID'][SliceID]
+        
+        # Parse instrument parameters
+        cfg = ohm_file.get_parameters()
+        
+        # Check if they are identical to any of previous 10 time slices
         # If they are not, add them as new parameter set
+        
         
         # Parse individual data points and add them to measurements table
         
