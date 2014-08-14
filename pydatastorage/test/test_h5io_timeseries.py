@@ -510,8 +510,10 @@ class TimeSeriesDataSetTestCase(unittest.TestCase):
         
         ps = ppt.get(ParameterSetID=1)
         self.assertEquals(len(ps), 2) # now there are two parameters in set
-#        for p in ps:
-#            print p
+        
+        # test get ID list
+        psids = ppt.get_ID_list()
+        self.assertItemsEqual(psids, [0,1])
         
     def test_datafile_add(self):
         dft = self.ts.DataFile

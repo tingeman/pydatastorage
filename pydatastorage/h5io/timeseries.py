@@ -701,6 +701,14 @@ class  ParameterSetWrapper(object):
         else:
             return self.ParameterValue.add(**kwargs)
     
+    def get_ID_list(self):
+        """Return sorted unique iterable of ParmeterSetIDs."""
+        psids = []
+        psids.extend(self.ParameterString.node.cols.ParameterSetID)
+        psids.extend(self.ParameterString.node.cols.ParameterSetID)
+        
+        return np.unique(psids)
+    
     def get(self, ParameterSetID):
         """Returns all parameters (both values and strings) referenced by the 
         specified ParameterSetID.
@@ -767,7 +775,7 @@ class  ParameterSetWrapper(object):
                          DataTypeID = fullrow['DataTypeID'])
                 result.append(r)
         return result
-        
+
         
 #------------------------------------------------------------------------------
 # TimeSeriesDataSet definition
