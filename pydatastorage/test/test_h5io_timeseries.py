@@ -520,6 +520,30 @@ class TimeSeriesDataSetTestCase(unittest.TestCase):
         self.assertFalse(ppt.identical([pvdata], 1))
         self.assertTrue(ppt.identical([psdata,pvdata], 1))
         
+        # test find
+        
+        # find searching last five parameter sets
+        psid = ppt.find([psdata])
+        self.assertEquals(psid, 0)
+        
+        # find searching all parameter sets
+        psid = ppt.find([psdata])
+        self.assertEquals(psid, 0)
+        
+        # find searching all parameter sets
+        psid = ppt.find([psdata, pvdata])
+        self.assertEquals(psid, 1)
+
+        # find searching for non existing parameter set
+        psid = ppt.find([pvdata], None)
+        self.assertIsNone(psid)
+
+        # find existing parameter set but specifying index_list which
+        # does not include it
+        psid = ppt.find([psdata, pvdata], [0])
+        self.assertIsNone(psid)
+        
+        
     def test_datafile_add(self):
         dft = self.ts.DataFile
         dft.clear() # Remove all rows

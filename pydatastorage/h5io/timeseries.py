@@ -866,8 +866,26 @@ class  ParameterSetWrapper(object):
         -----
         
         """
-        pass
         
+        psids = self.get_ID_list()
+        
+        if index_list is None:
+            index_list = reversed(range(len(psids)))
+        
+        nids = len(psids)
+        
+        use_ids = []
+        for id in index_list:
+            try:
+                use_ids.append(psids[id])
+            except:
+                pass
+        
+        for psid in use_ids:
+            if self.identical(ParameterSet, psid):
+                return psid
+        
+        return None
         
         
 #------------------------------------------------------------------------------
