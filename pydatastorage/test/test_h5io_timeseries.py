@@ -515,6 +515,11 @@ class TimeSeriesDataSetTestCase(unittest.TestCase):
         psids = ppt.get_ID_list()
         self.assertItemsEqual(psids, [0,1])
         
+        # test identical methods
+        self.assertTrue(ppt.identical([psdata], 0))
+        self.assertFalse(ppt.identical([pvdata], 1))
+        self.assertTrue(ppt.identical([psdata,pvdata], 1))
+        
     def test_datafile_add(self):
         dft = self.ts.DataFile
         dft.clear() # Remove all rows
