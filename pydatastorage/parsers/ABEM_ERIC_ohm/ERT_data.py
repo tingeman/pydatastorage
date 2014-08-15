@@ -101,12 +101,21 @@ class ERTdata():
         else:
             return repr + '>'
 
-    def xyz2eid(self, x, y=0., z=0.):
-        ix = ((self.electrodes['X']==x) &
-             (self.electrodes['Y']==y) &
-             (self.electrodes['Z']==z))
-
-        return self.electrodes['enum'][ix]
+    def xyz2eid(self, x, y=None, z=None):
+        
+        ix = (self.electrodes['X']==x)
+        
+        if y is not None:
+            ix = ix & (self.electrodes['Y']==y)
+        
+        if z is not None:
+            ix = ix & (self.electrodes['Z']==z)
+        
+        enum = self.electrodes['enum'][ix]
+        if len(enum) == 0:
+            return None
+        else:
+            return enum[0]
 
     def iter_electrodes(self):
         """Iterate over the electrodes registered."""
@@ -656,8 +665,8 @@ class OHM_file(ERTdata):
         m = re.findall('\d+-\d+-\d+\s+\d+:\d+:\d+',self.log['Status'])
         
         try:
-            self.end_time = dateutil.parser.parse(m[-1])
-            self.start_time = dateutil.parser.parse(m[0])
+            self.log.timing.end_time = dateutil.parser.parse(m[-1])
+            self.log.timing.start_time = dateutil.parser.parse(m[0])
         except:
             pass
 
