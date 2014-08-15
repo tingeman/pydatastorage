@@ -4,6 +4,9 @@ import os.path
 import numpy as np
 import zipfile
 import pdb
+import re
+import dateutil.parser
+import dateutil.tz
 
 from parsers import BaseParser
 
@@ -131,6 +134,7 @@ class Parser(BaseParser):
                 success = self.parse_file(f, **kwargs)
                 if success:
                     filecount += 1
+                    1/0
         
         print "Finished parsing... {0} of {1} files added.".format(filecount,
                                                             len(self.file_list))
@@ -142,6 +146,23 @@ class Parser(BaseParser):
     def parse_file(self, filename, **kwargs):
         print "   Parsing file: {0}".format(filename)
         
+        # ---------------------------------------------------------------------
+        # Get the timezone designator from the xml tag
+        tz = kwargs.pop('timezone','+00:00') # assume UTC time if no tz given
+        
+        # parse the string to get a tzinfo instance...
+        m = re.search('([zZ]{0,1})([-+]{0,1})([0-9]{2})[:]*([0-9]{2})', tz)
+        z, sign, hrs, min = m.groups()
+        # convert each group to the corresponsing number of seconds
+        tz_secs = int(hrs)*3600+int(min)*60
+        if sign == '-':
+            # Take the sign into account
+            tz_secs = tz_secs*-1
+        
+        # Create the timezone offset instance
+        tzinfo = dateutil.tz.tzoffset(None, tz_secs)
+        
+        # ---------------------------------------------------------------------
         # Get the filename relative to data_path
         relative_file = filename.replace(self.data_path, '')
         
@@ -170,52 +191,91 @@ class Parser(BaseParser):
         # Add the data file to the file list in the dataset
         file_id = self.h5dataset.DataFile.add(FileName=relative_file)
         
-        # Add a time slice
-        
-        # Get the timezone designator
-        tz = kwargs.pop('timezone','+00:00') # assume UTC time if no tz given
-        m = re.search('([zZ]{0,1})([-+]{0,1})([0-9]{2})[:]*([0-9]{2})', tz)
-        
-        z, sign, hrs, min = m.groups
-        tz_secs = int(hrs)*3600+int(min)*60
-        if sign == '-':
-            tz_secs = tz_secs*-1
-        
-        tzinfo = dateutil.tz.tzoffset(None, tz_secs)
-        
-        
-        # Prepare and add TimeSlice for this dataset
-        start_time = ohm_file.start_time.relplace(tzinfo=tzinfo)
-        timestamp = self.h5dataset.get_timestamp(start_time)
-        kwgs = dict()
-        kwgs['SliceID'] = None # Use next available ID
-        kwgs['TimeStamp'] = timestamp
-        kwgs['ParameterSetID'] = -1
-        SliceID = self.h5dataset.TimeSlice.add(**kwgs)
-        
-#        # Get the ParameterSetID recorded for this TimeSlice
-#        ParameterSetID = self.h5dataset.TimeSlice['ParameterSetID'][SliceID]
-        
+        # ---------------------------------------------------------------------
         # Parse instrument parameters
         cfg = ohm_file.get_parameters()
         
-        # Check if they are identical to any of previous 10 time slices
-        # If they are not, add them as new parameter set
+        # Create the ParameterSet list
+        base_ps = []
         
+        cfg_info = {'TakeOutSpacing': 'Distance',
+                    'Rdelay':         'Time',
+                    'Rtime':          'Time',
+                    'Btime':          'Time',
+                    'MinI':           'I',
+                    'MinItest':       'I',
+                    'MaxI':           'I',
+                    'VarCoefLimit':   'pct',
+                    'MinCycles':      'Stacks',
+                    'MaxCycles':      'Stacks'}
         
-        # Parse individual data points and add them to measurements table
+        # Iterate over items in cfg dict
+        for k,v in cfg.items():
+            if k in cfg_info.keys():
+                # If this is one we have chosen to store, add it to list
+                if isinstance(v, (str, unicode)):
+                    base_ps.append(dict(Name=k, Value=v))
+                else:
+                    DataTypeID = self.h5dataset.get_datatypeid(Name=cfg_info[k])
+                    base_ps.append(dict(Name=k, Value=v, 
+                                        DataTypeID=DataTypeID))
         
-        # Times must be interpolated from start and end times, assuming all
-        # measurements took the same amount of time. 
+        # ---------------------------------------------------------------------
+        # iterate over all sequences
+        for snum in range(ohm_file.n_protocols):
+            # add the configuration info to the parameter set
+            ps = list(base_ps)
+            ps.append({'Name': 'Sequence', 
+                       'Value': ohm_file.protocol_name[snum]})
+           
+            # check if this combination of parameters is already in the tables
+            psid = self.h5dataset.ParameterSet.find(ps) # checks the last 5 sets
+            
+            # psid is now the ID of the last parameterset that equals this one,
+            # or None, if none were found that matches. 
+            
+            if psid is None:
+                # add parameterset if it does not exist
+                for p in ps:
+                    psid = self.h5dataset.ParameterSet.add(ParameterSetID=psid,
+                                                           **p)
+                    
+            # Add a time slice
+
+            # Prepare and add TimeSlice for this dataset
+            start_time = ohm_file.start_time[snum].replace(tzinfo=tzinfo)
+            timestamp = self.h5dataset.get_timestamp(start_time)
+            kwgs = dict()
+            kwgs['SliceID'] = None # Use next available ID
+            kwgs['TimeStamp'] = timestamp
+            kwgs['ParameterSetID'] = psid
+            SliceID = self.h5dataset.TimeSlice.add(**kwgs)
+            
+            print "adding {0} data points".format(len(ohm_file.data[snum]))
+            
+            # Parse individual data points and add them to measurements table
+            for dat in ohm_file.iter_data(sequence=snum):
+                print dat
+                # Add a quadrupole
+                qdata = dict(A_ID=ohm_file.xy2eid(dat['C1']),
+                             B_ID=ohm_file.xy2eid(dat['C2']),
+                             M_ID=ohm_file.xy2eid(dat['P1']),
+                             N_ID=ohm_file.xy2eid(dat['P2']))
+                             
+                qid = self.h5dataset.Quadrupole.add(**qdata)
+            
+                # Times must be interpolated from start and end times, assuming 
+                # all measurements took the same amount of time. 
         
-        # There should be a failsafe mode to catch unfinished files, where
-        # the end time has not been recorded. In these cases, use e.g. hard
-        # coded measurement time of 10 sec, or allow for a default time to be
-        # passed from the station.xml file
+                # There should be a failsafe mode to catch unfinished files, where
+                # the end time has not been recorded. In these cases, use e.g. hard
+                # coded measurement time of 10 sec, or allow for a default time to be
+                # passed from the station.xml file
+                
+                # From one OHM file from ILULISSAT:
+                # (4*60*60+35*60+45)/1625 ~ 10 sec per meassurement
         
-        # From one OHM file from ILULISSAT:
-        # (4*60*60+35*60+45)/1625 ~ 10 sec per meassurement
-        
+        self.h5dataset.Quadrupole.node.flush()
         print "Finished"
         
         return True
