@@ -41,6 +41,7 @@ class DataTypeTable(BaseTable):
                         Explanation = StringCol(32, pos=4))
     
     _fixture = [
+        #ID, Name,          Symbol,            Unit,         Description 
         (1,  u'SP',         u'SP',             u'V',         u'SP'),
         (2,  u'rho_app',    u'\\rho_a',        u'\\Omega m', u'Apparent Resistivity value'),
         (3,  u'IP',         u'IP',             u'mV/V',      u'One IP window'),
@@ -57,7 +58,8 @@ class DataTypeTable(BaseTable):
         (14, u'Distance',   u'd',              u'm',         u'Distance measurement'),
         (15, u'Depth',      u'd',              u'm',         u'Depth measurement'),
         (16, u'EC',         u'EC',             u'S/m',       u'Electrical conductivity'),
-        (17, u'ALT',        u'ALT',            u'm',         u'Active Layer Thickness'),]
+        (17, u'ALT',        u'ALT',            u'm',         u'Active Layer Thickness'),
+        (18, u'pct',        u'%',              u'%',         u'Percentage')]
 
         
 #------------------------------------------------------------------------------
