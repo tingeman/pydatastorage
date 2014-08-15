@@ -1,0 +1,74 @@
+ToDo list
+---------
+
+- Experiment with adding a flush command in the get_next_id method.
+	it may or may not be necessary.
+	
+- Make some sort of sorting of file list, before passing it to parser, should
+	sort it in ascending order, so that filenames with dates in them will
+	be processed oldest first
+	
+- Update h5io module to look for known data set types in /DataSets/ group when
+	opening a hdf5 DataStore file. Child groups containing known data set types
+	should have their corresponding DataSet classes instantiated, so that the 
+	tree can be navigated through . notation of the classes defined in h5io.
+	E.g. DataStore.DataSets.ERT_data.Quadrupole etc.
+	But could also be made available as:
+	DataStore.DataSets.dataset_0001.QUadrupole etc.
+	The latter notation will work even if dataset name contains characters that
+	are illegal in class names.
+	But we could also implement some substitution scheme, using _ for all
+	illegal characters
+	
+- Add sort method to DataSet subclasses. It should go through relevant tables
+	of the DataSet and sort them on disk in chronological order.
+	
+	- For TimeSeriesDataSets: Sort Measurement table in chronological order, 
+		keeping individual rows grouped according to MeasurementID, but updating
+		MeasurementIDs to be increasing in accordance with the TimeStamp 
+		chronology.
+		Table rows should be written back to disk chronologically according to 
+		1) TimeStamp and 2) MeasurementID (which should not conflict at this 
+		point)
+		Afterwards, SensorProperty table should be sorted in a similar way.
+	
+	- For TimeLapseDataSets: First sort TimeSlices chronologically and update
+		SliceID in the table. This means also updating SliceID in any related 
+		table (Measurement and SensorProperty... any other?). Then sort 
+		Measurement table, chronologically according to 1) SliceID, 
+		2) TimeStamp and renumber the MeasurementIDs.
+		
+	- For ERTTimeLapseDataSet: Nothing special to do. All is handled by the
+		parent class TimeLapseDataSets
+		
+	Sorting the TimeSlice table should be done by reading columns SliceID and
+		TimeStamp, do an argsort on TimeStamp. That should give us a translation
+		between old SliceIDs and new sorted SliceIDs. The table is then iterated
+		in the new sorted order. A row is read, the SliceID corrected, and the 
+		row written to a new table in the file, which will now be correctly
+		sorted.
+		- If most of the table is correctly sorted, and just the last say 100 rows
+		need sorting, maybe do it in memory and write back to same table, using
+		update on the rows.
+		- Another possibility would be to find the first row which is not sorted
+		let's say row 1001 out of 1130 total rows. So the first 1000 rows are
+		fine. Work in chunks of (up to) 100 rows. Read first chunk = 1001:1100
+		into memory and sort them according to our sorting scheme. In the table 
+		find the row that should be row 1001. That may be present row 1110. Copy
+		row 1110 to row 1001, and overwrite row 1110 with the last row of the 
+		sorted 100 rows from memory, deleting that row from memory so it now has
+		only 99 rows in memory. If the row to be moved to 1001 is within the 
+		range of the 100 rows in memory, how should this be handled?
+		- Another possibility is to simply exchange two rows at a time. So find
+		what row should be at 1001, e.g. 1030. So exchange 1001 <--> 1030.
+		
+		Consider checking "external sort" algorithms, and use an established 
+		algorithm for the sorting...!
+		
+
+		
+		
+COMPLETED
+---------
+
+- Restore possibility to add quadrupole without flushing
