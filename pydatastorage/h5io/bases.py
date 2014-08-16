@@ -25,6 +25,7 @@ class BaseTable(object):
     _description = dict()  # Column specification. Override in subclasses.
     _add_returns = None  # Name of parameter returned after adding a row.
                          # Override in subclasses.
+    _indices = [] # List of names of columns that should have indices!
     
     # METHODS  ----------------------------------------------------------------
     def __init__(self, group=None, parent=None):
@@ -114,6 +115,10 @@ class BaseTable(object):
             for r in self._fixture:
                 kwargs = dict(zip(self.node.cols._v_colnames, r))
                 self.add(**kwargs)
+        
+        # Create any index specified
+        for col in self._indices:
+            self.node.cols.__dict__[col].create_csindex()
         
     def clear(self):
         """Clear the table (remove all rows). This is presently accomplished by
@@ -253,6 +258,19 @@ class BaseTable(object):
             The name of the index column.
         table : tables.table.Table object  (default None)
             The table to search. if None is specified, this table will be used.
+            
+        Notes
+        -----
+        The maximum value is assumed to be the value in the specified index
+        column of the last row of the table. This assumption significantly 
+        decreases the time needed to complete the method call, because only one
+        row has to be accessed. If a max of the column is to be performed, the
+        whole column must be read into memory, and the max calculated. The
+        timing will increase with table size and thus affects performance.
+        Another option is to keep a completely sorted index of the column, and
+        access the last value in the index to retrieve the maximum value.
+        However, at the moment indexing of UInt64Col and Int64Col is not
+        possible.
         """
         if table is None:
             table = self.node
@@ -261,7 +279,8 @@ class BaseTable(object):
         # table.flush()
 
         if len(table)>0:
-            return np.max(table.cols.__dict__[key])+1
+            return table.cols.__dict__[key][-1] + 1
+            #return np.max(table.cols.__dict__[key])+1
         else:
             return 0
             
