@@ -33,7 +33,7 @@ class Parser(BaseParser):
         max_file_count = kwargs.pop('max_file_count', None)
         try:
             max_file_count = int(max_file_count)
-        except ValueError:
+        except (ValueError, TypeError):
             max_file_count = None
             
         if max_file_count == 0:
@@ -275,7 +275,8 @@ class Parser(BaseParser):
             kwgs['ParameterSetID'] = psid
             sid = self.h5dataset.TimeSlice.add(**kwgs)
             
-            print "   - adding {0} data points".format(len(ohm_file.data[snum])),
+            print "   - adding {0} data points.".format(len(ohm_file.data[snum])),
+            print " Timing info: ",
             timing_start = time.clock()
             # -----------------------------------------------------------------
             # Add the quadrupole data to table
@@ -327,7 +328,7 @@ class Parser(BaseParser):
 
             # Now flush the table!
             self.h5dataset.Quadrupole.node.flush()
-            print "Quadrupoles: {0:.2f} s".format((time.clock() - timing_start)),
+            print "Quadrupoles: {0:.2f} s, ".format((time.clock() - timing_start)),
             timing_start = time.clock()
             
             # -----------------------------------------------------------------

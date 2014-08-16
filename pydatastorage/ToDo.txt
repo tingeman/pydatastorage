@@ -1,20 +1,14 @@
 ToDo list
 ---------
 
-- Implement different way of getting next id. Maybe keep a counter in Table class.
-	Or look into indexes!
-
-- Implement splitting up of the ScGr protocol in the ABEM_ERIC_ohm parser.
-	It is a special case, for just a few files, but it would be nice to have 
-	them all in the time series.
-
-- Experiment with adding a flush command in the get_next_id method.
-	it may or may not be necessary.
-	
 - Make some sort of sorting of file list, before passing it to parser, should
 	sort it in ascending order, so that filenames with dates in them will
 	be processed oldest first
 	
+- Implement splitting up of the ScGr protocol in the ABEM_ERIC_ohm parser.
+	It is a special case, for just a few files, but it would be nice to have 
+	them all in the time series.
+
 - Update h5io module to look for known data set types in /DataSets/ group when
 	opening a hdf5 DataStore file. Child groups containing known data set types
 	should have their corresponding DataSet classes instantiated, so that the 
@@ -72,10 +66,15 @@ ToDo list
 		Consider checking "external sort" algorithms, and use an established 
 		algorithm for the sorting...!
 		
-
+- Experiment with adding a flush command in the get_next_id method.
+	it may or may not be necessary.
 		
 		
 COMPLETED
 ---------
 
+- Implement different way of getting next id. Maybe keep a counter in Table class.
+	Or look into indexes!
+	For now, just took the ID of the last row and add 1.
+	
 - Restore possibility to add quadrupole without flushing

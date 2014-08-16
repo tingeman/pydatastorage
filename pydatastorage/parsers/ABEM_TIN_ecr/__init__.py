@@ -27,7 +27,7 @@ class Parser(BaseParser):
         max_file_count = kwargs.pop('max_file_count', None)
         try:
             max_file_count = int(max_file_count)
-        except ValueError:
+        except (ValueError, TypeError):
             max_file_count = None
         
         if max_file_count == 0:
