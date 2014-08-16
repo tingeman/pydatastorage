@@ -557,7 +557,16 @@ class OHM_file(ERTdata):
                 l, c = split_comments(f.readline(), '{')
                 s = l.split()
                 time_string = ' '.join(s[0:2])
-                self.start_time.append(dateutil.parser.parse(time_string))
+                start_time = dateutil.parser.parse(time_string)
+                self.start_time.append(start_time)
+                
+                self.end_time.append(start_time) 
+                # We will throw away the first end_time later, so that the list
+                # position n will hold the start time for sequence n+1 = end
+                # time for sequence n.
+                # Last sequence will have no end time, but it will be added from
+                # in the parsing of the log file.
+                                                 
                 self.file_version.append(' '.join(s[2:]))
                 #print 'time and version: ' + l
 
@@ -575,21 +584,25 @@ class OHM_file(ERTdata):
                     line = f.readline()
                     if not line: break
                     s = line.strip().split()
-                    tup = tuple([float(s[0]),
-                                float(s[1]),
-                                float(s[2]),
-                                float(s[3]),
-                                float(s[4]),
-                                float(s[5])/100,
-                                float(s[8])/1000,
-                                float(s[4])*float(s[8])/1000,
-                                int(s[7])])
+                    tup = tuple([float(s[0]),           # C1 x-coord
+                                float(s[1]),            # C2 x-coord
+                                float(s[2]),            # P1 x-coord
+                                float(s[3]),            # P2 x-coord
+                                float(s[4]),            # Resistance, Ohms
+                                float(s[5])/100,        # Relative error 
+                                                        # is it the error on R?
+                                float(s[8])/1000,       # Current, Amps
+                                float(s[4])*float(s[8])/1000, # Voltage, V
+                                int(s[7])])             # Number of stacks    
                     data.append(tup)
                     ix += 1
                 
                 # Now construct the structured array with all the electrode information.
                 self.data.append(np.array(data, dtype=self.data_dtype))
-        
+            
+            self.end_time.pop(0) # Remove the first end_time to align times
+                                 # correctly.
+            
         finally:
             f.close()
         
@@ -664,12 +677,18 @@ class OHM_file(ERTdata):
         #m = re.findall('\d+-\d+-\d+\s+\d+:\d+:\d+',self.log_dict['Global']['Status'])
         m = re.findall('\d+-\d+-\d+\s+\d+:\d+:\d+',self.log['Status'])
         
+        self.log.timing = config.AttrDict()
+        self.log.timing.end_time = None
+        self.log.timing.start_time = None
         try:
             self.log.timing.end_time = dateutil.parser.parse(m[-1])
             self.log.timing.start_time = dateutil.parser.parse(m[0])
         except:
             pass
 
+        self.end_time.append(self.log.timing.end_time)
+        # Add the final completion time of the file to the end_time list,
+        # to provide the end time for the last sequence.
 
     def update_electrodes(self, sequence=None):
         """Update electrode list X and Y coordinates (local survey coordinates)
