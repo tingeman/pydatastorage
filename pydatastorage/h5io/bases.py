@@ -457,8 +457,32 @@ class BaseGroup(object):
 # BaseDataSet definition
 #------------------------------------------------------------------------------
 
+DataSetRegistry = dict() 
+# The DataSetRegistry dictionary will hold any subclass of BaseDataSet that is
+# defined and imported in the h5io library.
+
+
+class BaseDataSetMetaClass(type):
+    """This MetaClass for BaseDataSet handles registering any subclass which
+    is defined in the DataSetRegistry. This is done so that when opening a
+    hdf5 datastore file, the datastore or BaseGroup class can automatically
+    load/instantiate any DataSets already present in the file.
+    
+    Solution found here: http://stackoverflow.com/questions/5189232/how-to-auto-register-a-class-when-its-defined
+    """
+    def __new__(cls, clsname, bases, attrs):
+        # Define the new class object
+        newclass = super(BaseDataSetMetaClass, cls).__new__(cls, clsname, 
+                                                            bases, attrs)
+        # Add it to the registry
+        DataSetRegistry[newclass.__name__] = newclass
+        # Return the new class object
+        return newclass
+
+        
 class BaseDataSet(object):
     """Defines and creates/opens a TimeSeriesDataSet."""
+    __metaclass__ = BaseDataSetMetaClass
     _type = 'BaseDataSet' # Describes the type of data set
     _tables = dict() # holds name and class of the tables of the dataset as
                      # key value pairs.
