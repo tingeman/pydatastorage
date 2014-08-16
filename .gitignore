@@ -42,3 +42,4 @@ _ReSharper*/
 pydatastorage/data_files/*
 pydatastorage/h5_files/*
 pydatastorage/test/h5_files/*
+pydatastorage/profile_stats

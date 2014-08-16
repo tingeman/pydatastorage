@@ -7,6 +7,7 @@ import pdb
 import re
 import dateutil.parser
 import dateutil.tz
+import time
 
 from parsers import BaseParser
 
@@ -27,6 +28,16 @@ class Parser(BaseParser):
         print "-- data path: {0}".format(self.data_path)
         print "-- file patterns to match:", self.file_pattern_list
         print "-- {0} files to process.".format(len(self.file_list))
+        
+        # Allow for limiting the number of files processed
+        max_file_count = kwargs.pop('max_file_count', None)
+        try:
+            max_file_count = int(max_file_count)
+        except ValueError:
+            max_file_count = None
+            
+        if max_file_count == 0:
+            return True
         
         # Read eZ and eWP files
         self.eZ_file = os.path.join(self.data_path, eZ_file)
@@ -92,8 +103,7 @@ class Parser(BaseParser):
 
         print " "
         
-        pdb.set_trace()
-        
+        fx = 0
         filecount = 0
         # Parse individual data files (should be either zip or ohm files)
         for filename in self.file_list:
@@ -125,7 +135,7 @@ class Parser(BaseParser):
                 # if this is not a zip-file, just append the name to file_list
                 file_list.append(filename)
             
-            print file_list
+            # print file_list
             
             # now parse each file in file_list...
             # ... this will contain a single ohm file, or
@@ -134,8 +144,18 @@ class Parser(BaseParser):
                 success = self.parse_file(f, **kwargs)
                 if success:
                     filecount += 1
-                    1/0
-        
+                fx += 1
+                print fx, max_file_count    
+                if max_file_count is not None and fx >= max_file_count:
+                    # Stop processing if max_file_count is specified
+                    # and reached.
+                    break
+            
+            if max_file_count is not None and fx >= max_file_count:
+                # Stop processing if max_file_count is specified
+                # and reached.
+                break
+                
         print "Finished parsing... {0} of {1} files added.".format(filecount,
                                                             len(self.file_list))
         return True # If parsing of file was successful
@@ -223,6 +243,10 @@ class Parser(BaseParser):
         # ---------------------------------------------------------------------
         # iterate over all sequences
         for snum in range(ohm_file.n_protocols):
+            
+            # -----------------------------------------------------------------        
+            # Add a ParameterSet
+            
             # add the configuration info to the parameter set
             ps = list(base_ps)
             ps.append({'Name': 'Sequence', 
@@ -239,7 +263,7 @@ class Parser(BaseParser):
                 for p in ps:
                     psid = self.h5dataset.ParameterSet.add(ParameterSetID=psid,
                                                            **p)
-                    
+            # -----------------------------------------------------------------        
             # Add a time slice
 
             # Prepare and add TimeSlice for this dataset
@@ -249,33 +273,143 @@ class Parser(BaseParser):
             kwgs['SliceID'] = None # Use next available ID
             kwgs['TimeStamp'] = timestamp
             kwgs['ParameterSetID'] = psid
-            SliceID = self.h5dataset.TimeSlice.add(**kwgs)
+            sid = self.h5dataset.TimeSlice.add(**kwgs)
             
-            print "adding {0} data points".format(len(ohm_file.data[snum]))
+            print "   - adding {0} data points".format(len(ohm_file.data[snum])),
+            timing_start = time.clock()
+            # -----------------------------------------------------------------
+            # Add the quadrupole data to table
             
-            # Parse individual data points and add them to measurements table
-            for dat in ohm_file.iter_data(sequence=snum):
-                print dat
-                # Add a quadrupole
-                qdata = dict(A_ID=ohm_file.xy2eid(dat['C1']),
-                             B_ID=ohm_file.xy2eid(dat['C2']),
-                             M_ID=ohm_file.xy2eid(dat['P1']),
-                             N_ID=ohm_file.xy2eid(dat['P2']))
-                             
-                qid = self.h5dataset.Quadrupole.add(**qdata)
+            # Within one sequence, the Quadrupoles are assumed unique. So we do 
+            # not have to flush after adding each quadrupole, because there 
+            # will not be another measurement using the same quadrupole in the 
+            # same sequence (and thus it makes not matter that we cannot search
+            # rows that are not yet flushed.
             
-                # Times must be interpolated from start and end times, assuming 
-                # all measurements took the same amount of time. 
-        
-                # There should be a failsafe mode to catch unfinished files, where
-                # the end time has not been recorded. In these cases, use e.g. hard
-                # coded measurement time of 10 sec, or allow for a default time to be
-                # passed from the station.xml file
+            # Check if this is first addition to the Quadrupole table:
+            if len(self.h5dataset.Quadrupole) == 0:
+                # if table is empty, all quadrupoles are missing
+                # and we never have to search for Quadrupoles!
+                add_all_quadrupoles = True
+            else:
+                # Quadrupoles are available in table, so we have to search
+                # for existing quadrupoles
+                add_all_quadrupoles = False
+            
+            qid = None
+            next_qid = self.h5dataset.Quadrupole.get_next_id('QuadrupoleID')
+            
+            for ix, dat in enumerate(ohm_file.iter_data(sequence=snum)):
                 
-                # From one OHM file from ILULISSAT:
-                # (4*60*60+35*60+45)/1625 ~ 10 sec per meassurement
-        
-        self.h5dataset.Quadrupole.node.flush()
-        print "Finished"
+                kwgs = {'A_ID': ohm_file.xyz2eid(dat['C1']),
+                        'B_ID': ohm_file.xyz2eid(dat['C2']),
+                        'M_ID': ohm_file.xyz2eid(dat['P1']),
+                        'N_ID': ohm_file.xyz2eid(dat['P2'])}
+                
+                qid = None
+                
+                if not add_all_quadrupoles:
+                    # Workaround to avoid flushing table after each add
+                    # Check if the quadrupole is in the table
+                    qkey = self.h5dataset.Quadrupole._get_quadrupolekey(**kwgs)
+                    qid = self.h5dataset.Quadrupole.get_quadrupoleid(
+                                                            QuadrupoleKey=qkey)
+                
+                if qid is None:
+                    # Quadrupole was not there
+                    # so assing next id and increase counter
+                    qid = next_qid
+                    next_qid += 1
+                    
+                qdata = dict(QuadrupoleID=qid, **kwgs)
+                
+                qid = self.h5dataset.Quadrupole.add(flush=False, **qdata)
+
+            # Now flush the table!
+            self.h5dataset.Quadrupole.node.flush()
+            print "Quadrupoles: {0:.2f} s".format((time.clock() - timing_start)),
+            timing_start = time.clock()
+            
+            # -----------------------------------------------------------------
+            # Prepare time interpolation
+            
+            # Times must be interpolated from start and end times, assuming 
+            # all measurements took the same amount of time. 
+    
+            # There should be a failsafe mode to catch unfinished files, where
+            # the end time has not been recorded. In these cases, use e.g. hard
+            # coded measurement time of 10 sec, or allow for a default time to be
+            # passed from the station.xml file
+            
+            # From one OHM file from ILULISSAT:
+            # (4*60*60+35*60+45)/1625 ~ 10 sec per meassurement
+            
+            # Start_time was calculated above!
+            # start_time = ohm_file.start_time[snum].replace(tzinfo=tzinfo)
+            end_time = ohm_file.end_time[snum].replace(tzinfo=tzinfo)
+            
+            if end_time is None:
+                # End time has not been recorded. We will assume 10 sec
+                # per measurement and estimate measurement times on this
+                # basis.
+                delta_t = dt.timedelta(seconds=10)
+            else:
+                delta_t = end_time - start_time
+
+            # -----------------------------------------------------------------
+            # Parse individual data points and add them to measurements table
+                
+            mid = self.h5dataset.Measurement.get_next_id('MeasureID')
+            for ix, dat in enumerate(ohm_file.iter_data(sequence=snum)):
+            
+                # -------------------------------------------------------------
+                # Add actual data
+
+                # create the QuadrupoleKey
+                kwgs = {'A_ID': ohm_file.xyz2eid(dat['C1']),
+                        'B_ID': ohm_file.xyz2eid(dat['C2']),
+                        'M_ID': ohm_file.xyz2eid(dat['P1']),
+                        'N_ID': ohm_file.xyz2eid(dat['P2'])}
+                qkey = self.h5dataset.Quadrupole._get_quadrupolekey(**kwgs)
+                
+                # Handle Resistance
+                
+                timestamp = self.h5dataset.get_timestamp(start_time+ix*delta_t)
+                kwgs = dict()
+                kwgs['MeasureID'] = mid
+                kwgs['TimeStamp'] = timestamp 
+                kwgs['DataTypeID'] = self.h5dataset.get_datatypeid(Name='R')
+                kwgs['Value'] = dat['R']
+                kwgs['Stdev'] = dat['R']*dat['err'] # Not sure about this!
+                kwgs['SeqNum'] = 0
+                kwgs['Masked'] = False
+                kwgs['QuadrupoleKey'] = qkey
+                kwgs['SliceID'] = sid
+                mid = self.h5dataset.Measurement.add(append=True, 
+                                                     flush=False, **kwgs)
+                
+                # Handle current
+                kwgs['DataTypeID'] = self.h5dataset.get_datatypeid(Name='I')
+                kwgs['Value'] = dat['I']
+                kwgs['Stdev'] = np.NaN
+                kwgs['Masked'] = False
+                self.h5dataset.Measurement.add(append=True, flush=False, **kwgs)
+
+                # Handle stacks
+                kwgs['DataTypeID'] = self.h5dataset.get_datatypeid(Name='Stacks')
+                kwgs['Value'] = dat['Stacks']
+                kwgs['Stdev'] = np.NaN
+                kwgs['Masked'] = False
+                self.h5dataset.Measurement.add(append=True, flush=False, **kwgs)
+                
+                # Increase the MeasureID by one
+                mid += 1
+                
+            # Flush Measurement table
+            self.h5dataset.Measurement.node.flush()
+            
+            print "Measurements: {0:.2f} s".format((time.clock() - timing_start))
+        self.h5dataset.DataFile.set_import_complete(file_id, True)
+        self.h5dataset.h5file.flush()
         
         return True

@@ -1,6 +1,13 @@
 ToDo list
 ---------
 
+- Implement different way of getting next id. Maybe keep a counter in Table class.
+	Or look into indexes!
+
+- Implement splitting up of the ScGr protocol in the ABEM_ERIC_ohm parser.
+	It is a special case, for just a few files, but it would be nice to have 
+	them all in the time series.
+
 - Experiment with adding a flush command in the get_next_id method.
 	it may or may not be necessary.
 	

@@ -42,6 +42,7 @@
 				<data_path>%datadir%/ILU-ERT-01/SAS1000</data_path>
 				<file_pattern>*.ohm</file_pattern>
 				<file_pattern>*.zip</file_pattern>
+				<max_file_count>20</max_file_count>
 				<eZ_file>config/ILU-ERT-01.eZ</eZ_file>
 				<eWP_file>config/ILU-ERT-01.eWP</eWP_file>
 				<eWP_SRID>EPSG:32622</eWP_SRID>
@@ -53,6 +54,7 @@
 				<name>ECR</name>
 				<data_path>%datadir%/ILU-ERT-01/SAS1000</data_path>
 				<file_pattern>ECR/*ECR*.txt</file_pattern>
+				<max_file_count>0</max_file_count>
 				<eZ_file>config/ILU-ERT-01.eZ</eZ_file>
 				<eWP_file>config/ILU-ERT-01.eWP</eWP_file>
 				<eWP_SRID>EPSG:32622</eWP_SRID>
