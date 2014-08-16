@@ -397,6 +397,7 @@ class BaseGroup(object):
             The title of the data set group to be registered in the hdf5 file.
         """
 
+        # Set instance variables
         self.h5file = h5file
         self.group = group
         self.path = path
@@ -404,32 +405,71 @@ class BaseGroup(object):
             self._name = name
         self.parent = parent
         
+        # If only a group is passed, get the file reference
         if not h5file and self.group:
             self.h5file = self.group._v_file
         
+        # If a h5file path and file is passed, but no group,
+        # try to open the group referenced by path, or create it
+        # if it does not exist.
         if path and self.h5file and not group:
             if path in self.h5file:
                 self.group = self.h5file.getNode(path)
             else:
                 self.create()
         
+        # If a group and a name is passed, see if 'name' is the name of a 
+        # sub-group of group. If it is, let self.group point to the sub-group.
+        # If it does not exist, create it.
         if self.group and self._name:
             try:
                 self.group = self.group._v_children[self._name]
             except KeyError:
                 self.create()
                 
+        # If at this point we have a valid group, read its properties
+        # and possibly instantiate sub-groups
         if self.group:
             self.path = self.group._v_pathname
             self.title = self.group._v_attrs['TITLE']
             if self.group._v_attrs['type'] != self._type:
                 raise TypeError('The group exists but has wrong type! '
                                 '({0})'.format(self.group._v_attrs['type']))
+            
+            # get or create any subnodes to the group.
+            self.instantiate_subnodes()
 
-            for n, cls in self._nodes.items():
-                setattr(self, n, cls(group=self.group, parent=self))
         else:
             raise IOError('The group does not exist and could not be created!')
+    
+    def instantiate_subnodes(self):
+        """Look in children of the hdf5 group and instantiate any known
+        sub groups (pt only DataSets are handled). Then when everything found
+        in the file (and known to us) has been instantiated, iterate the
+        class _nodes attribute and instantiate anything not yet existing.
+        """
+        
+        # First handle any existing children by iterating over all the 
+        # children of the group
+        for cname, child in self.group._v_children.items():
+            if 'type' in child._v_attrs:
+                # If the child has a type attribute...
+                dataset_type = child._v_attrs['type']
+                if dataset_type in DataSetRegistry:
+                    # ... and the type is in the DataSetRegistry
+                    # instantiate that DataSet class.
+                    cls = DataSetRegistry[dataset_type]
+                    setattr(self, cname, cls(group=self.group, 
+                                         name=cname,
+                                         parent=self))
+
+        # Now handle anything in _nodes attribute which is not already
+        # instantiated
+        for clsname, cls in self._nodes.items():
+            if not hasattr(self, clsname):
+                # Instantiate, if the attribute does not already exist.
+                setattr(self, clsname, cls(group=self.group, parent=self))
+        
     
     def create(self):
         """Create a group in the hdf5 file referenced by the class instance, 
@@ -493,7 +533,7 @@ class BaseDataSet(object):
                                 h=3600.,
                                 d=86400.)
 
-    def __init__(self, h5file=None, group=None, name="", path="", title="", timeepoch=None, timeunit=None, SRID=None):
+    def __init__(self, h5file=None, group=None, name="", path="", title="", parent=None, timeepoch=None, timeunit=None, SRID=None):
         """Create or open a DataSet.
 
         Parameters
@@ -562,6 +602,7 @@ class BaseDataSet(object):
         self.timeepoch = None
         self.timeunit = timeunit
         self.SRID = SRID
+        self.parent = parent
         
         if self._type and self._type == 'BaseDataSet':
             self._type = self.__class__.__name__

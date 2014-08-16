@@ -8,18 +8,6 @@ ToDo list
 - Implement splitting up of the ScGr protocol in the ABEM_ERIC_ohm parser.
 	It is a special case, for just a few files, but it would be nice to have 
 	them all in the time series.
-
-- Update h5io module to look for known data set types in /DataSets/ group when
-	opening a hdf5 DataStore file. Child groups containing known data set types
-	should have their corresponding DataSet classes instantiated, so that the 
-	tree can be navigated through . notation of the classes defined in h5io.
-	E.g. DataStore.DataSets.ERT_data.Quadrupole etc.
-	But could also be made available as:
-	DataStore.DataSets.dataset_0001.QUadrupole etc.
-	The latter notation will work even if dataset name contains characters that
-	are illegal in class names.
-	But we could also implement some substitution scheme, using _ for all
-	illegal characters
 	
 - Add sort method to DataSet subclasses. It should go through relevant tables
 	of the DataSet and sort them on disk in chronological order.
@@ -73,6 +61,20 @@ ToDo list
 COMPLETED
 ---------
 
+- Update h5io module to look for known data set types in /DataSets/ group when
+	opening a hdf5 DataStore file. Child groups containing known data set types
+	should have their corresponding DataSet classes instantiated, so that the 
+	tree can be navigated through . notation of the classes defined in h5io.
+	E.g. DataStore.DataSets.ERT_data.Quadrupole etc.
+	But could also be made available as:
+	DataStore.DataSets.dataset_0001.QUadrupole etc.
+	The latter notation will work even if dataset name contains characters that
+	are illegal in class names.
+	But we could also implement some substitution scheme, using _ for all
+	illegal characters
+	FOR NOW: no name substitution scheme implemented. Names of group children
+	must be valid class attribute names.
+	
 - Implement different way of getting next id. Maybe keep a counter in Table class.
 	Or look into indexes!
 	For now, just took the ID of the last row and add 1.
