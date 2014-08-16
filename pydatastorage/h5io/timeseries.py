@@ -691,10 +691,7 @@ class  ParameterSetWrapper(object):
             row (tables.tableextension.Row) which can be further manipulated
             by the caller, who must remember to eventually append the row.
             
-        2) If self._add_returns is a string (or unicode), the method returns the value of the
-            field with this name.
-            
-        3) Otherwise the value of self._add_returns is returned.
+        2) Returns ParameterSetID
         """
         if isinstance(kwargs['Value'], (str,unicode)):
             return self.ParameterString.add(**kwargs)

@@ -131,13 +131,21 @@ class AttrDict(dict):
             return self[key]
         else:
             for k, v in self.items():
-                if isinstance(v, Config):
+                if isinstance(v, AttrDict):
+                    # this is an AttrDict, so recurse through sub-dirs
                     try:
                         return v.get_any(key)
                     except:
                         pass
-        
-        raise KeyError(key)                
+                elif isinstance(v, dict):
+                    # this is a standard dict object,
+                    # so no recursion of sub-keys
+                    try:
+                        return v[key]
+                    except:
+                        pass
+                        
+        raise KeyError(key)                 
 
         
 class Config(AttrDict):
