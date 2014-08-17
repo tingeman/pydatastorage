@@ -3,6 +3,7 @@ import pdb
 import numpy as np
 import datetime as dt   
 import dateutil.parser
+import tables
 
 import datastore
     
@@ -26,6 +27,8 @@ class BaseTable(object):
     _add_returns = None  # Name of parameter returned after adding a row.
                          # Override in subclasses.
     _indices = [] # List of names of columns that should have indices!
+    _complevel = 6 # Default compression level for tables
+    _complib = 'zlib' # Default compression library for tables
     
     # METHODS  ----------------------------------------------------------------
     def __init__(self, group=None, parent=None):
@@ -106,11 +109,18 @@ class BaseTable(object):
         if not self._name:
             raise ValueError('The table must have a name. Please populate'
                              ' the _name class attribute.')
-                             
+        
+        # define compression filters
+        filters = tables.Filters(complevel=self._complevel, 
+                                 complib=self._complib)
+                                 
+        # create the table
         self.node = self.group._v_file.createTable(self.group, self._name, 
                                                    self._description, 
-                                                   self._title)
+                                                   self._title,
+                                                   filters=filters)
         
+        # add fixture date if available
         if hasattr(self,'_fixture') and self._fixture:
             for r in self._fixture:
                 kwargs = dict(zip(self.node.cols._v_colnames, r))
