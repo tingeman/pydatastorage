@@ -77,7 +77,7 @@
 			<filepattern></filepattern>
 		</timeseries>
 -->				
-
+<!--
 		<TimeLapse>
 			<name>Borehole_temperatures</name>
 			<description></description>
@@ -98,6 +98,6 @@
 			</instrument>
 
 		</TimeLapse>
-		
+-->
 	</datasets>
 </datastorage>
