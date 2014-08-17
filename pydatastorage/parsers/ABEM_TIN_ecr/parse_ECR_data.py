@@ -63,9 +63,13 @@ class ECR_file(object):
             try:
                 self.start_time = dateutil.parser.parse(time_string.strip())
             except:
-                pdb.set_trace()
                 raise ParseError('Could not parse start time')
-
+            
+            if self.start_time.utcoffset() is None:
+                # If datetime is timezone unaware, assume utc-time
+                self.start_time = self.start_time.replace(
+                                                    tzinfo=dateutil.tz.tzutc())
+            
             # Set up the dtype for the structured array
             names = ['eid','R','I','V','err','stacks','time']
             formats = ['i4','f8','f8','f8','f8','i4','object']
@@ -116,6 +120,11 @@ class ECR_file(object):
                 # end time is not present, or badly formatted
                 # this will result in an estimated 10 sec measurement interval.
                 pass
+            
+            if self.end_time and self.end_time.utcoffset() is None:
+                # If datetime is timezone unaware, assume utc-time
+                self.end_time = self.end_time.replace(
+                                                    tzinfo=dateutil.tz.tzutc())
             
             if self.data.shape[0]>0 and self.start_time:
                 if self.end_time:

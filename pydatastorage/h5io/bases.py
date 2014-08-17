@@ -3,6 +3,7 @@ import pdb
 import numpy as np
 import datetime as dt   
 import dateutil.parser
+import tables
 
 import datastore
     
@@ -25,6 +26,9 @@ class BaseTable(object):
     _description = dict()  # Column specification. Override in subclasses.
     _add_returns = None  # Name of parameter returned after adding a row.
                          # Override in subclasses.
+    _indices = [] # List of names of columns that should have indices!
+    _complevel = 6 # Default compression level for tables
+    _complib = 'zlib' # Default compression library for tables
     
     # METHODS  ----------------------------------------------------------------
     def __init__(self, group=None, parent=None):
@@ -105,15 +109,26 @@ class BaseTable(object):
         if not self._name:
             raise ValueError('The table must have a name. Please populate'
                              ' the _name class attribute.')
-                             
+        
+        # define compression filters
+        filters = tables.Filters(complevel=self._complevel, 
+                                 complib=self._complib)
+                                 
+        # create the table
         self.node = self.group._v_file.createTable(self.group, self._name, 
                                                    self._description, 
-                                                   self._title)
+                                                   self._title,
+                                                   filters=filters)
         
+        # add fixture date if available
         if hasattr(self,'_fixture') and self._fixture:
             for r in self._fixture:
                 kwargs = dict(zip(self.node.cols._v_colnames, r))
                 self.add(**kwargs)
+        
+        # Create any index specified
+        for col in self._indices:
+            self.node.cols.__dict__[col].create_csindex()
         
     def clear(self):
         """Clear the table (remove all rows). This is presently accomplished by
@@ -253,6 +268,19 @@ class BaseTable(object):
             The name of the index column.
         table : tables.table.Table object  (default None)
             The table to search. if None is specified, this table will be used.
+            
+        Notes
+        -----
+        The maximum value is assumed to be the value in the specified index
+        column of the last row of the table. This assumption significantly 
+        decreases the time needed to complete the method call, because only one
+        row has to be accessed. If a max of the column is to be performed, the
+        whole column must be read into memory, and the max calculated. The
+        timing will increase with table size and thus affects performance.
+        Another option is to keep a completely sorted index of the column, and
+        access the last value in the index to retrieve the maximum value.
+        However, at the moment indexing of UInt64Col and Int64Col is not
+        possible.
         """
         if table is None:
             table = self.node
@@ -261,7 +289,8 @@ class BaseTable(object):
         # table.flush()
 
         if len(table)>0:
-            return np.max(table.cols.__dict__[key])+1
+            return table.cols.__dict__[key][-1] + 1
+            #return np.max(table.cols.__dict__[key])+1
         else:
             return 0
             
@@ -378,6 +407,7 @@ class BaseGroup(object):
             The title of the data set group to be registered in the hdf5 file.
         """
 
+        # Set instance variables
         self.h5file = h5file
         self.group = group
         self.path = path
@@ -385,32 +415,71 @@ class BaseGroup(object):
             self._name = name
         self.parent = parent
         
+        # If only a group is passed, get the file reference
         if not h5file and self.group:
             self.h5file = self.group._v_file
         
+        # If a h5file path and file is passed, but no group,
+        # try to open the group referenced by path, or create it
+        # if it does not exist.
         if path and self.h5file and not group:
             if path in self.h5file:
                 self.group = self.h5file.getNode(path)
             else:
                 self.create()
         
+        # If a group and a name is passed, see if 'name' is the name of a 
+        # sub-group of group. If it is, let self.group point to the sub-group.
+        # If it does not exist, create it.
         if self.group and self._name:
             try:
                 self.group = self.group._v_children[self._name]
             except KeyError:
                 self.create()
                 
+        # If at this point we have a valid group, read its properties
+        # and possibly instantiate sub-groups
         if self.group:
             self.path = self.group._v_pathname
             self.title = self.group._v_attrs['TITLE']
             if self.group._v_attrs['type'] != self._type:
                 raise TypeError('The group exists but has wrong type! '
                                 '({0})'.format(self.group._v_attrs['type']))
+            
+            # get or create any subnodes to the group.
+            self.instantiate_subnodes()
 
-            for n, cls in self._nodes.items():
-                setattr(self, n, cls(group=self.group, parent=self))
         else:
             raise IOError('The group does not exist and could not be created!')
+    
+    def instantiate_subnodes(self):
+        """Look in children of the hdf5 group and instantiate any known
+        sub groups (pt only DataSets are handled). Then when everything found
+        in the file (and known to us) has been instantiated, iterate the
+        class _nodes attribute and instantiate anything not yet existing.
+        """
+        
+        # First handle any existing children by iterating over all the 
+        # children of the group
+        for cname, child in self.group._v_children.items():
+            if 'type' in child._v_attrs:
+                # If the child has a type attribute...
+                dataset_type = child._v_attrs['type']
+                if dataset_type in DataSetRegistry:
+                    # ... and the type is in the DataSetRegistry
+                    # instantiate that DataSet class.
+                    cls = DataSetRegistry[dataset_type]
+                    setattr(self, cname, cls(group=self.group, 
+                                         name=cname,
+                                         parent=self))
+
+        # Now handle anything in _nodes attribute which is not already
+        # instantiated
+        for clsname, cls in self._nodes.items():
+            if not hasattr(self, clsname):
+                # Instantiate, if the attribute does not already exist.
+                setattr(self, clsname, cls(group=self.group, parent=self))
+        
     
     def create(self):
         """Create a group in the hdf5 file referenced by the class instance, 
@@ -438,8 +507,32 @@ class BaseGroup(object):
 # BaseDataSet definition
 #------------------------------------------------------------------------------
 
+DataSetRegistry = dict() 
+# The DataSetRegistry dictionary will hold any subclass of BaseDataSet that is
+# defined and imported in the h5io library.
+
+
+class BaseDataSetMetaClass(type):
+    """This MetaClass for BaseDataSet handles registering any subclass which
+    is defined in the DataSetRegistry. This is done so that when opening a
+    hdf5 datastore file, the datastore or BaseGroup class can automatically
+    load/instantiate any DataSets already present in the file.
+    
+    Solution found here: http://stackoverflow.com/questions/5189232/how-to-auto-register-a-class-when-its-defined
+    """
+    def __new__(cls, clsname, bases, attrs):
+        # Define the new class object
+        newclass = super(BaseDataSetMetaClass, cls).__new__(cls, clsname, 
+                                                            bases, attrs)
+        # Add it to the registry
+        DataSetRegistry[newclass.__name__] = newclass
+        # Return the new class object
+        return newclass
+
+        
 class BaseDataSet(object):
     """Defines and creates/opens a TimeSeriesDataSet."""
+    __metaclass__ = BaseDataSetMetaClass
     _type = 'BaseDataSet' # Describes the type of data set
     _tables = dict() # holds name and class of the tables of the dataset as
                      # key value pairs.
@@ -450,7 +543,7 @@ class BaseDataSet(object):
                                 h=3600.,
                                 d=86400.)
 
-    def __init__(self, h5file=None, group=None, name="", path="", title="", timeepoch=None, timeunit=None, SRID=None):
+    def __init__(self, h5file=None, group=None, name="", path="", title="", parent=None, timeepoch=None, timeunit=None, SRID=None):
         """Create or open a DataSet.
 
         Parameters
@@ -519,6 +612,7 @@ class BaseDataSet(object):
         self.timeepoch = None
         self.timeunit = timeunit
         self.SRID = SRID
+        self.parent = parent
         
         if self._type and self._type == 'BaseDataSet':
             self._type = self.__class__.__name__

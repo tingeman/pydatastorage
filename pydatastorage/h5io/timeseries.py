@@ -691,15 +691,20 @@ class  ParameterSetWrapper(object):
             row (tables.tableextension.Row) which can be further manipulated
             by the caller, who must remember to eventually append the row.
             
-        2) If self._add_returns is a string (or unicode), the method returns the value of the
-            field with this name.
-            
-        3) Otherwise the value of self._add_returns is returned.
+        2) Returns ParameterSetID
         """
         if isinstance(kwargs['Value'], (str,unicode)):
             return self.ParameterString.add(**kwargs)
         else:
             return self.ParameterValue.add(**kwargs)
+    
+    def get_ID_list(self):
+        """Return sorted unique iterable of ParmeterSetIDs."""
+        psids = []
+        psids.extend(self.ParameterString.node.cols.ParameterSetID)
+        psids.extend(self.ParameterString.node.cols.ParameterSetID)
+        
+        return np.unique(psids)
     
     def get(self, ParameterSetID):
         """Returns all parameters (both values and strings) referenced by the 
@@ -767,6 +772,117 @@ class  ParameterSetWrapper(object):
                          DataTypeID = fullrow['DataTypeID'])
                 result.append(r)
         return result
+    
+    def identical(self, ParameterSet, ParameterSetID):
+        """Tests if the passed ParameterSet is identical to the one with the
+        specified ParameterSetID.
+        
+        Parameters
+        ----------
+        ParameterSet : list of dicts or dict
+            A list of dicts as returned by ParameterSetWrapper.get(), or a 
+            dictionary with parameter names as keys and dictionaries with
+            keys ['Value', 'DataType', 'DataTypeID'] as values (or just a string
+            if the datatype is a string).
+            
+        ParameterSetID : int
+            The ID of the ParameterSet to test against. Will be read from table.
+        
+        Returns
+        -------
+        result : boolean
+            True if the two are identical, otherwise False.
+            
+        Notes
+        -----
+        DataTypeID is compared if present in the passed ParameterSet, and
+        ignored if it is not present.
+        """
+        
+        def _getkey(item):
+            return item['Name']
+        
+        # get and sort list of parameters from table
+        PS1 = sorted(self.get(ParameterSetID), key=_getkey)
+        
+        # if the two do not have same number of parameters they are not identical
+        if len(PS1) != len(ParameterSet):
+            return False
+        
+        try:
+            # if it is a list of dicts, just sort it...
+            PS2 = sorted(ParameterSet, key=_getkey)
+        except:
+            # if it is a dict of dicts, convert to a sorted list of dicts
+            PS2 = []
+            for name in sorted(ParameterSet.keys()):
+                PS2.append(dict(Name=name).update(ParameterSet[name]))
+        
+        # now compare
+        for ix in range(len(PS1)):
+            if PS1[ix]['Name'] != PS2[ix]['Name']:
+                # Parameter Names do not match
+                return False
+            if PS1[ix]['Value'] != PS2[ix]['Value']:
+                # Parameter Values do not match
+                return False                
+            if 'DataTypeID' in PS2[ix].keys():
+                if PS1[ix]['Value'] != PS2[ix]['Value']:
+                    # Parameter DataTypeID specified and do not match
+                    return False                
+        
+        # The two parameter sets are identical (possibly not comparing DataTypeID)
+        return True
+        
+    def find(self, ParameterSet, index_list=range(-1,-6,-1)):
+        """Find the ParameterSetID of the passed ParameterSet, if it already
+        exists in the parameter set tables. Possibly search only the 
+        ParameterSets specified in index_list.
+        
+        Parameters
+        ----------
+        ParameterSet :
+        
+        index_list : list of ints or None
+            List of indexes of ParameterSets to search. The indices are 
+            considered indices in to a list of ParametereSetIDs as returned
+            by ParameterSetWrapper.get_ID_list(). Indices may be negative, 
+            counting from the end of the ParameterSetID list.
+            The default is range(-1,-6,-1) meaning to search the 5 latest added
+            ParameterSets (the parameter sets with the 5 highest ParameterSetIDs.
+            If None, all ParameterSets will be searched, from highest to lowest
+            ParameterSetID.
+            
+        Returns
+        -------
+        result : int or None
+            Returns the ParameterSetID of the first matching ParameterSet in
+            the order specified in index_list. Or None, if no match is found.
+        
+        Notes
+        -----
+        
+        """
+        
+        psids = self.get_ID_list()
+        
+        if index_list is None:
+            index_list = reversed(range(len(psids)))
+        
+        nids = len(psids)
+        
+        use_ids = []
+        for id in index_list:
+            try:
+                use_ids.append(psids[id])
+            except:
+                pass
+        
+        for psid in use_ids:
+            if self.identical(ParameterSet, psid):
+                return psid
+        
+        return None
         
         
 #------------------------------------------------------------------------------

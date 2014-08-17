@@ -23,6 +23,16 @@ class Parser(BaseParser):
         print "-- file patterns to match:", self.file_pattern_list
         print "-- {0} files to process.".format(len(self.file_list))
         
+        # Allow for limiting the number of files processed
+        max_file_count = kwargs.pop('max_file_count', None)
+        try:
+            max_file_count = int(max_file_count)
+        except (ValueError, TypeError):
+            max_file_count = None
+        
+        if max_file_count == 0:
+            return True
+        
         # Read eZ and eWP files
         eZ_file = os.path.join(self.data_path, eZ_file)
         eWP_file = os.path.join(self.data_path, eWP_file)
@@ -86,10 +96,15 @@ class Parser(BaseParser):
         
         filecount = 0
         # Parse individual data files
-        for filename in self.file_list:
+        for fx, filename in enumerate(self.file_list):
             success = self.parse_file(filename, **kwargs)
             if success:
                 filecount += 1
+
+            if (max_file_count is not None and fx >= max_file_count):
+                # Stop processing if max_file_count is specified
+                # and reached.
+                break
         
         print "Finished parsing... {0} of {1} files added.".format(filecount,
                                                             len(self.file_list))
@@ -113,8 +128,6 @@ class Parser(BaseParser):
                             'file terminated prematurely. '
                             'Aborting file {0}'.format(relative_file))
         
-                
-        # If it is, return without doing anything
         
         # Parse individual data points and add them to Sensor Properties table
         try:
@@ -125,6 +138,15 @@ class Parser(BaseParser):
             return False
         
         file_id = self.h5dataset.DataFile.add(FileName=relative_file)
+        
+        # Add a time slice
+        
+        timestamp = self.h5dataset.get_timestamp(ECRdata.start_time)
+        kwgs = dict()
+        kwgs['SliceID'] = None # Use next available ID
+        kwgs['TimeStamp'] = timestamp
+        kwgs['ParameterSetID'] = -1
+        SliceID = self.h5dataset.TimeSlice.add(**kwgs)
         
         for d in ECRdata:
             # Handle Resistance
@@ -137,6 +159,7 @@ class Parser(BaseParser):
             kwgs['Value'] = d['V']/d['I']
             kwgs['Stdev'] = d['V']*d['err']/100/d['I']
             kwgs['Masked'] = False
+            kwgs['SliceID'] = SliceID
             self.h5dataset.SensorProperty.add(append=True, flush=False, **kwgs)
             
             # Handle current

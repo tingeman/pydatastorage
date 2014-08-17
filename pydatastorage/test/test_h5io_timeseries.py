@@ -510,8 +510,39 @@ class TimeSeriesDataSetTestCase(unittest.TestCase):
         
         ps = ppt.get(ParameterSetID=1)
         self.assertEquals(len(ps), 2) # now there are two parameters in set
-#        for p in ps:
-#            print p
+        
+        # test get ID list
+        psids = ppt.get_ID_list()
+        self.assertItemsEqual(psids, [0,1])
+        
+        # test identical methods
+        self.assertTrue(ppt.identical([psdata], 0))
+        self.assertFalse(ppt.identical([pvdata], 1))
+        self.assertTrue(ppt.identical([psdata,pvdata], 1))
+        
+        # test find
+        
+        # find searching last five parameter sets
+        psid = ppt.find([psdata])
+        self.assertEquals(psid, 0)
+        
+        # find searching all parameter sets
+        psid = ppt.find([psdata])
+        self.assertEquals(psid, 0)
+        
+        # find searching all parameter sets
+        psid = ppt.find([psdata, pvdata])
+        self.assertEquals(psid, 1)
+
+        # find searching for non existing parameter set
+        psid = ppt.find([pvdata], None)
+        self.assertIsNone(psid)
+
+        # find existing parameter set but specifying index_list which
+        # does not include it
+        psid = ppt.find([psdata, pvdata], [0])
+        self.assertIsNone(psid)
+        
         
     def test_datafile_add(self):
         dft = self.ts.DataFile
