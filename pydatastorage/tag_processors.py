@@ -1,6 +1,7 @@
 
 from lxml import etree
 
+import pdb
 import config
 import h5io
 import parsers
@@ -13,7 +14,7 @@ class BaseTagProcessor(object):
         if processchildren:
             self.process_children(**kwargs)
     
-    def process_children(self, **kwargs):
+    def process_children(self, SETTINGS=config.Config(), **kwargs):
         for c in self.element.iterchildren():
             if not c.tag == etree.Comment:
                 if hasattr(self, c.tag):
@@ -21,7 +22,10 @@ class BaseTagProcessor(object):
                     getattr(self, c.tag)(c, **kwargs)
                 elif c.tag in TagProcessors:
                     # otherwise see if other TagProcessors are known, call it if found.
-                    TagProcessors[c.tag](c, self.h5file, self.group, **kwargs)
+                    TagProcessors[c.tag](c, self.h5file, 
+                                            self.group, 
+                                            SETTINGS=SETTINGS,
+                                            **kwargs)
                 else:
                     print 'Unknown tag <{0}> encountered, nothing done'.format(c.tag)
                 
@@ -32,7 +36,7 @@ class BaseTagProcessor(object):
 
 class DataStorageTagProcessor(BaseTagProcessor):
     def __init__(self, element, h5file=None, group=None, **kwargs):
-        super(DataStorageTagProcessor, self).__init__(element, None, None, False)
+        super(DataStorageTagProcessor, self).__init__(element, None, None, False, **kwargs)
         
         # Get the datastorage filename and expand the path
         node = self.element.find('h5filename')
@@ -66,7 +70,7 @@ class DataStorageTagProcessor(BaseTagProcessor):
     
 class DataSetsTagProcessor(BaseTagProcessor):
     def __init__(self, element, h5file=None, group=None, **kwargs):
-        super(DataSetsTagProcessor, self).__init__(element, h5file, group, False)
+        super(DataSetsTagProcessor, self).__init__(element, h5file, group, False, **kwargs)
         
         self.group = group.DataSets
         
@@ -141,7 +145,7 @@ class ERTTimeLapseTagProcessor(BaseTagProcessor):
 
 class ParserTagProcessor(BaseTagProcessor):
     def __init__(self, element, h5file=None, group=None, h5dataset=None, **kwargs):
-        super(ParserTagProcessor, self).__init__(element, h5file, group, False)
+        super(ParserTagProcessor, self).__init__(element, h5file, group, False, **kwargs)
         
         self.h5dataset = h5dataset
         
@@ -169,13 +173,15 @@ class ParserTagProcessor(BaseTagProcessor):
                 self.file_pattern_list.append(n.text)
                 self.element.remove(n)
         
+        pdb.set_trace()
+        
         # all remaining arguments are put in a recursive dictionary
         # and passed as keyword arguments to the parser.
         if self.element.getchildren():
             #kwargs = recursive_dict(self.element)[1]
-            kwargs = config.etree_to_config(self.element)['parser']
+            kwgs = config.etree_to_config(self.element)['parser']
         else:
-            kwargs = {}
+            kwgs = {}
         
         try:
             Parser = parsers.get_parser(self.parser_name)
@@ -184,9 +190,12 @@ class ParserTagProcessor(BaseTagProcessor):
             return
             
         if Parser:
-            p = Parser(self.file_pattern_list, self.data_path, h5dataset)
+            p = Parser(self.file_pattern_list, 
+                       self.data_path, 
+                       h5dataset,
+                       kwargs['SETTINGS'])
         
-        p.parse(**kwargs)
+        p.parse(**kwgs)
 
 
 # This dictionary should somehow automatically be updated with the possible tags 

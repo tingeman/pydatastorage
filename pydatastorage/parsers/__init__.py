@@ -5,7 +5,7 @@ import datetime
 import dateutil
 import pdb
 
-import config
+from pydatastorage import config
 
 parser_path = os.path.dirname(os.path.abspath(inspect.getfile(inspect.currentframe())))
 
@@ -44,9 +44,9 @@ def get_parser(parser_name):
 
 class BaseParser(object):
     name = "BaseParser"
-    def __init__(self, file_pattern_list=[], data_path='', h5dataset=None):
+    def __init__(self, file_pattern_list=[], data_path='', h5dataset=None, SETTINGS=None):
         self.file_pattern_list = file_pattern_list
-        self.data_path = config.expand_path(data_path, config.SETTINGS.paths)
+        self.data_path = config.expand_path(data_path, SETTINGS.paths)
         self.h5dataset = h5dataset
         
         self.file_list = []
