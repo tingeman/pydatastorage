@@ -24,7 +24,7 @@ from setuptools import setup, find_packages
 if __name__ == "__main__":
     setup(
         name="pydatastorage",
-        version="0.3.0",
+        version="0.4.1",
         description="Package for storing georelated timeseries in HDF5 files.",
         author="Thomas Ingeman-Nielsen",
         author_email="tin@byg.dtu.dk",

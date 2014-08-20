@@ -154,7 +154,7 @@ class Parser(BaseParser):
             kwgs = dict()
             kwgs['SensorID'] = d['eid']
             kwgs['TimeStamp'] = timestamp
-            kwgs['Name'] = 'FocusOne'
+            kwgs['Name'] = 'ECR FocusOne'
             kwgs['DataTypeID'] = self.h5dataset.get_datatypeid(Name='R')
             kwgs['Value'] = d['V']/d['I']
             kwgs['Stdev'] = d['V']*d['err']/100/d['I']

@@ -58,7 +58,7 @@ def run_auto_process(deffile=None):
         myxml = etree.parse(fname)
         xmlroot = myxml.getroot()
         try:
-            dsp = tag_processors.DataStorageTagProcessor(xmlroot)
+            dsp = tag_processors.DataStorageTagProcessor(xmlroot, SETTINGS=config.SETTINGS)
         except NotImplementedError as e:
             print "!!! Exception Caught: {0}".format(e)
             

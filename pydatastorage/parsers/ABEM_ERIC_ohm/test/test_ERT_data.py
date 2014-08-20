@@ -270,7 +270,42 @@ class OHMfileMultiConfigTestCase(unittest.TestCase):
             cfg = ohm.get_parameters()
             self.assertEquals(len(cfg), 14) # right number of parameters returned
         
-        pdb.set_trace()
+class SplitOHMfileTestCase(unittest.TestCase):
+    """Test for splitting ERT_data.OHM_file with single protocol"""
+    
+    def setUp(self):
+        self.eWPfile = os.path.join(config_path, 'ILU-ERT-01.eWP')
+        self.eZfile = os.path.join(config_path, 'ILU-ERT-01.eZ')
+        self.ohmfile = os.path.join(data_path, r'ScGr64__140224120007.OHM')
+        
+    def tearDown(self):
+        pass
+    
+    def test_split_ohm_data(self):
+        print "in test_split_ohm_data"
+        
+        # Read the ohm file
+        ohmfile = ERT_data.read_ohm_data(self.ohmfile,
+                                          eWPfile=self.eWPfile, 
+                                          eZfile=self.eZfile,
+                                          config_path=config_path)
+
+        self.assertIsInstance(ohmfile.data, list) # It should be a list...
+        self.assertEquals(len(ohmfile.data), 1) # ... of length 1
+        
+        ohmfile.split(233, ['Sc64_9', 'Gr64_9'])
+        
+        self.assertIsInstance(ohmfile.data, list) # It should be a list...
+        self.assertEquals(len(ohmfile.data), 2) # ... of length 2
+        self.assertEquals(len(ohmfile.protocol_name), 2) # ... of length 2
+        self.assertEquals(ohmfile.protocol_name[0], 'Sc64_9')
+        self.assertEquals(len(ohmfile.data[0]), 233)
+        self.assertEquals(len(ohmfile.protocol_type), 2) # ... of length 2
+        self.assertEquals(len(ohmfile.data[1]), 1392)
+        
+        self.assertEquals(len(ohmfile.start_time), 2) # ... of length 2
+        self.assertEquals(len(ohmfile.end_time), 2) # ... of length 2
+        
         
 # -----------------------------------------------------------------------------
 # Running the tests

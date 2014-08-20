@@ -145,7 +145,7 @@ class Parser(BaseParser):
                 if success:
                     filecount += 1
                 fx += 1
-                print fx, max_file_count    
+                #print fx, max_file_count    
                 if max_file_count is not None and fx >= max_file_count:
                     # Stop processing if max_file_count is specified
                     # and reached.
@@ -208,6 +208,12 @@ class Parser(BaseParser):
                                           eZfile=self.eZ_file,
                                           SRID=self.SRID)
 
+        # Correct for a few cases where both protocols were collected
+        # as one.
+        
+        if ohm_file.protocol_name[0] == 'ScGr64_9':
+            ohm_file.split(233, ['Sc64_9', 'Gr64_9'])
+        
         # Add the data file to the file list in the dataset
         file_id = self.h5dataset.DataFile.add(FileName=relative_file)
         

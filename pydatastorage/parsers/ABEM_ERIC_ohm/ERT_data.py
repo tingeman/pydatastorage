@@ -758,7 +758,74 @@ class OHM_file(ERTdata):
             self.electrodes['Y'] = np.zeros_like(elec)
             self.electrodes['Z'] = np.zeros_like(elec)
 
-
+    def split(self, n_data, protocol_names, protocol_types=None, ORG_filenames=['','']):
+        """Split the existing dataset into two sequences, putting n_data in
+        the first sequence and len(data[0])-n_data (the rest) in the second.
+        
+        Parameters
+        ----------
+        n_data : int
+            The number of data points in the first data set. The rest will be 
+            put in the second data set.
+        
+        protocol_names : list of strings
+            List of two strings holding the name of the protocols used for 
+            datacollection. Normally this is the name defined in the org file,
+            but here it could be some other descriptive names.
+        
+        protocol_types : list of int (optional)
+            List of two integers holding the protocol types (e.g. 11 for general
+            surface array). If None, the existing protocol type is used.
+        
+        ORG_filenames : list of strings (optional)
+            List of two strings holding the filename of the ORG files. Can be 
+            empty strings (default)
+        """
+        
+        if len(self.data) > 1:
+            raise NotImplementedError('Splitting dataset which has already '
+                                      'multiple sequnces is not implemented.')  
+        
+        # split the data
+        data = self.data[0]
+        self.data = []
+        self.data.append(data[0:n_data])
+        self.data.append(data[n_data:])
+        
+        # set number of data points
+        self.ndata = [len(d) for d in self.data]
+        
+        self.n_protocols = 2
+        
+        # Set the protocol names
+        if isinstance(protocol_names, (str, unicode)):
+            raise ValueError("'protocol_names' must be a list of strings.")
+        self.protocol_name = [p for p in protocol_names]
+        
+        # Set the protocol types
+        if protocol_types is None:
+            self.protocol_type.append(self.protocol_type[0])
+        else:
+            self.protocol_type = [p for p in protocol_types]
+            
+        # Set the ORG_filename
+        self.ORG_filename = [p for p in ORG_filenames]
+        
+        # Interpolate start and end times
+        delta_t = (self.end_time[0]-self.start_time[0])/data.shape[0]
+        new_time = self.start_time[0] + delta_t*n_data
+        new_time = new_time.replace(microsecond=0)
+        self.start_time.append(new_time) 
+        self.end_time.insert(0, new_time)
+        
+        # expand file_version list
+        self.file_version.append(self.file_version[0])
+        
+        # expand address file list
+        self.adr_file.append(self.adr_file[0])
+        
+        self.org_file = [None, None]
+        
 
 def read_ohm_data(filename, zip_file=None, **kwargs):
     """Read and return one OHM dataset from filesystem file or from inside 
