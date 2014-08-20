@@ -116,7 +116,7 @@ def plot_percentiles(dataset, limits):
         limits = timestamp_limits(limits, dataset)
     
     # Get electrode test data
-    cond = '(Name=="FocusOne") & (DataTypeID==5) & ' + \
+    cond = '(Name=="ECR FocusOne") & (DataTypeID==5) & ' + \
            '(TimeStamp>={0}) & (TimeStamp<{1})'.format(limits[0],limits[1])
     etest = DataFrame(group.SensorProperty.read_where(cond))
 
