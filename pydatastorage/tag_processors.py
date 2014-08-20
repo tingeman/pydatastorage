@@ -173,8 +173,6 @@ class ParserTagProcessor(BaseTagProcessor):
                 self.file_pattern_list.append(n.text)
                 self.element.remove(n)
         
-        pdb.set_trace()
-        
         # all remaining arguments are put in a recursive dictionary
         # and passed as keyword arguments to the parser.
         if self.element.getchildren():

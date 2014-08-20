@@ -52,8 +52,6 @@ def run_auto_process(deffile=None):
         except:
             pass
         
-    pdb.set_trace()
-    
     for fname in deffiles:
         print fname
         # read xml file
