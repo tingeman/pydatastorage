@@ -249,8 +249,8 @@ class OHMfileMultiConfigTestCase(unittest.TestCase):
         # Get all instrument settings
         cfg = ohm.get_parameters()
         self.assertEquals(len(cfg), 14) # right number of parameters returned
-
-    def test_read_ohm_data(self):
+        
+    def test_read_all_in_zip(self):
         print "in test_read_all_in_zip"
         
         # Read all data from zipped file
@@ -269,7 +269,8 @@ class OHMfileMultiConfigTestCase(unittest.TestCase):
             # Get all instrument settings
             cfg = ohm.get_parameters()
             self.assertEquals(len(cfg), 14) # right number of parameters returned
-        
+
+            
 class SplitOHMfileTestCase(unittest.TestCase):
     """Test for splitting ERT_data.OHM_file with single protocol"""
     
