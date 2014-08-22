@@ -139,13 +139,34 @@ class Parser(BaseParser):
         
         file_id = self.h5dataset.DataFile.add(FileName=relative_file)
         
+        
+        # -----------------------------------------------------------------        
+        # Add a ParameterSet
+        
+        # add the configuration info to the parameter set
+        ps = []
+        ps.append({'Name': 'Sequence', 
+                   'Value': 'ElectrodeTest'})
+       
+        # check if this combination of parameters is already in the tables
+        psid = self.h5dataset.ParameterSet.find(ps) # checks the last 5 sets
+        
+        # psid is now the ID of the last parameterset that equals this one,
+        # or None, if none were found that matches. 
+        
+        if psid is None:
+            # add parameterset if it does not exist
+            for p in ps:
+                psid = self.h5dataset.ParameterSet.add(ParameterSetID=psid, **p)
+        
+        # -----------------------------------------------------------------        
         # Add a time slice
         
         timestamp = self.h5dataset.get_timestamp(ECRdata.start_time)
         kwgs = dict()
         kwgs['SliceID'] = None # Use next available ID
         kwgs['TimeStamp'] = timestamp
-        kwgs['ParameterSetID'] = -1
+        kwgs['ParameterSetID'] = psid
         SliceID = self.h5dataset.TimeSlice.add(**kwgs)
         
         for d in ECRdata:
