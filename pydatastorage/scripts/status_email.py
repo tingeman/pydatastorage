@@ -4,6 +4,7 @@ import dateutil.tz
 import datetime as dt
 import matplotlib.dates
 import numpy as np
+import os.path
 
 import smtplib
 from email.mime.text import MIMEText
@@ -86,8 +87,6 @@ Number of SensorProperties: {10}
             n_slices/(np.diff(limits)[0]/24/3600),
             n_meas,
             n_prop]
-    
-    pdb.set_trace()
     
     body = body.format(*args)
     
@@ -339,6 +338,13 @@ if __name__ == '__main__':
         except:
             continue
 
+        path, name = os.path.split(fullfile)
+        body += "-"*50 # (len(name)+1)
+        body += "\n{0}:\n".format(name)
+        body += "-"*50 # (len(name)+1)
+        body += "\n\n"
+
+            
         for dsname in dstore.DataSets.group._v_children.keys():
             body += create_body(dstore.DataSets.__dict__[dsname], limits)
     
