@@ -361,7 +361,8 @@ class Parser(BaseParser):
                 # basis.
                 delta_t = dt.timedelta(seconds=10)
             else:
-                delta_t = end_time - start_time
+                # Calculate the average time per measurement
+                delta_t = (end_time - start_time)/len(ohm_file.data[snum])
 
             # -----------------------------------------------------------------
             # Parse individual data points and add them to measurements table
