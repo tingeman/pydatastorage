@@ -818,7 +818,7 @@ class BaseDataSet(object):
         
         if isinstance(timestamp, (str, unicode)):
             # parse string to datetime object
-            timestemp = [dateutil.parser.parse(datestamp)]
+            timestamp = [timestamp]
             iterable=False
         
         elif not hasattr(timestamp, '__iter__'):
@@ -826,7 +826,7 @@ class BaseDataSet(object):
             iterable = False
             
         for ix in xrange(len(timestamp)):
-            timestamp[ix] = _get_time(timestamp[ix])
+            timestamp[ix] = _get_time(long(timestamp[ix]))
             
         if iterable:    
             return timestamp
