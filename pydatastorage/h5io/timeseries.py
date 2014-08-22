@@ -706,7 +706,7 @@ class  ParameterSetWrapper(object):
         
         return np.unique(psids)
     
-    def get(self, ParameterSetID):
+    def get(self, ParameterSetID, pname=None):
         """Returns all parameters (both values and strings) referenced by the 
         specified ParameterSetID.
         
