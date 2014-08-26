@@ -1,9 +1,12 @@
 import re
 import os
+import inspect
 from collections import OrderedDict as odict
 from collections import defaultdict
 from lxml import etree
 import pdb
+
+ENVIRONMENT_VARIABLE = "PYDATASTORAGE_SETTINGS_FILE"
 
 
 def etree_to_dict(t):
@@ -179,59 +182,41 @@ class Config(AttrDict):
                     pass
                 self[k] = v
 
-        
-#class Config(AttrDict):
-#    def __init__(self, *args, **kwargs):
-#        super(Config, self).__init__(*args, **kwargs)
-#        if 'paths' in self:
-#            self._expand_paths(self['paths'])
-#        
-#    def _expand_paths(self, path_dict):
-#        for k, v in self.items():
-#            if isinstance(v, AttrDict):
-#                v._expand_paths(path_dict)
-#                self[k] = v
-#            else:
-#                try:
-#                    v = expand_path(v, path_dict)
-#                except:
-#                    pass
-#                self[k] = v
-#    
-#    def get_any(self, key):
-#        if key in self:
-#            return self[key]
-#        else:
-#            for k, v in self.items():
-#                if isinstance(v, Config):
-#                    try:
-#                        return v.get_any(key)
-#                    except:
-#                        pass
-#        
-#        raise KeyError(key)
-                
-
-    #def __setitem__(self, key, value):
-    #    super(Config, self).__setitem__(key, value)
-    #    print "Hello from __setitem__"
-
-    #def __setattr__(self, key, value):
-    #    super(Config, self).__setattr__(key, value)
-    #    print "Hello from __setattr__"        
-
-SETTINGS = Config()    
-                
-def get_settings(settings_path, settings_file):
+   
+def get_settings(settings_file):
     # Read and parse configuration xml
     settings_xml = etree.parse(settings_file)
-    #settings = recursive_dict(settings_xml.getroot())[1]
-    SETTINGS.update(Config(etree_to_attrdict(settings_xml.getroot())['settings']))
-    SETTINGS._expand_envvars(SETTINGS.paths)
+    settings = Config(etree_to_attrdict(settings_xml.getroot())['settings'])
+    settings._expand_envvars(settings.paths)
     
-    ## expand path variables
-    #for k,v in settings['paths'].items():
-    #    settings['paths'][k] = expand_variable(v, settings['paths'])
+    return settings
+    
+                
+def load_settings():
+    # Get the user settings file name and path
+    try:
+        user_settings_file = os.environ[ENVIRONMENT_VARIABLE]
+        if not user_settings_file: # If it's set but is an empty string.
+            raise KeyError
+    except KeyError:
+        raise KeyError('Settings cannot be imported, because environment '
+                       'variable {0} is undefined.'.format(ENVIRONMENT_VARIABLE))
+        
+    # read and parse global settings
+    global_settings_path = os.path.dirname(os.path.abspath(
+                                    inspect.getfile(inspect.currentframe())))
+    settings = get_settings(os.path.join(global_settings_path,
+                                         'global_settings.xml'))
+    
+    # read and parse local settings
+    user_settings = get_settings(user_settings_file)
+    
+    # combine
+    settings.update(user_settings)
+    
+    return settings
 
-                
-                
+    
+SETTINGS = load_settings()
+    
+    
