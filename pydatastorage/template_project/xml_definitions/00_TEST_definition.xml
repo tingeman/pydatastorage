@@ -1,0 +1,90 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Possibly make changes to structure, such that 
+		datastorage is root
+			
+			- may have <station> group
+			- has a <datasets> group
+				- may have any number of <timelapse> or <timeseries> groups (other types may be added)
+					- these may have any number of <instrument> child tags, defining
+					  the instruments used to collect the timelpase/-series
+			- may have a <deriveddatasets> group to hold f.ex. data combined from
+			  serveral timelapses/-series, like two HOBOs forming one borehole
+			  or daily data derived from averages of a raw data set.
+			  Should they be located here, or somewhere else, like in a group 
+			  below the dataset in question?
+-->
+
+<datastorage>
+	<h5filename>%h5dir%/test.h5</h5filename>
+	<h5filetitle>Datastorage for test station</h5filetitle>
+	<station>
+		<name>Test</name>
+		<location>Fictive station</location>
+		<coordinates>
+			<latitude></latitude>
+			<longitude></longitude>
+			<elevation></elevation>
+			<srid></srid>
+		</coordinates>	
+		<note></note>
+	</station>
+
+	<datasets>	
+		<ERTTimeLapse>
+			<name>ERT_data</name>
+			<description>ERT timelapse for Test Station</description>
+			<timeepoch>2005-01-01 00:00:00+00:00</timeepoch>
+			<timeunit>s</timeunit>
+			<parser>
+				<parser_name>test_parser_a</parser_name>
+				<data_path>%datadir%/test</data_path>
+				<file_pattern>*.dat</file_pattern>
+				<extra_argument_1>test_value</extra_argument_1>
+				<extra_argument_2>test_value</extra_argument_2>
+			</parser>
+			<parser>
+				<parser_name>test_parser_b</parser_name>
+				<data_path>%datadir%/test</data_path>
+				<file_pattern>*.dat</file_pattern>
+				<file_pattern>*.txt</file_pattern>
+				<file_pattern>*.db</file_pattern>
+				<extra_argument_1>test_value</extra_argument_1>
+				<extra_argument_2>test_value</extra_argument_2>
+			</parser>
+			<parser>
+				<parser_name>test_parser_2</parser_name>
+				<data_path>%datadir%/test</data_path>
+				<file_pattern>*.dat</file_pattern>
+				<extra_argument_1>test_value</extra_argument_1>
+				<extra_argument_2>test_value</extra_argument_2>
+			</parser>
+
+			<instrument>
+				<id></id>
+				<name>Unknown Name</name>
+				<type>Unknown Type</type>
+				<serial></serial>
+				<comment></comment>
+			</instrument>
+			<!-- There may be multiple instrument definitions -->
+			
+		</ERTTimeLapse>
+<!--				
+		<TimeSeries>
+			<name></name>
+			<description></description>
+			<timeepoch>2000-01-01 00:00:00+00:00</timeepoch>
+			<timeunit>s<7timeunit>
+			<parser>
+				<parser_name>test_parser</parser_name>
+				<data_path>%datapath%/test</data_path>
+				<file_pattern>*.dat</file_pattern>
+				<extra_argument_1>test_value</extra_argument_1>
+				<extra_argument_2>test_value</extra_argument_2>		
+			</parser>
+		</TimeSeries>
+-->				
+
+	</datasets>
+</datastorage>

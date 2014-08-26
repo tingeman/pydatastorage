@@ -283,7 +283,7 @@ def ensure_datetime(value, is_date=False, tzinfo=dateutil.tz.tzutc()):
 # If run as script
 # -----------------------------------------------------------------------------
 
-def parse_arguments():
+def parse_arguments(*args):
     parser = argparse.ArgumentParser()
 
     parser.add_argument('-d', '--datastore', dest='datastores', 
@@ -303,14 +303,13 @@ def parse_arguments():
     parser.add_argument('-e', '--end', dest='end', metavar='<datetime string>',
                         default=None,
                         help='End time for calculating stats. Default is now.')
-                        
-    return parser.parse_args()   
+    
+    return parser.parse_args(args)   
 
 
-
-if __name__ == '__main__':
+def main(*args):    
     # Parse possible commandline arguments
-    args = parse_arguments()    
+    args = parse_arguments(*args)    
     
     # create the limits of the data to plot
     end = args.end
@@ -336,6 +335,7 @@ if __name__ == '__main__':
         try:
             dstore = h5io.datastore.DataStore(fullfile)
         except:
+            pdb.set_trace()
             continue
 
         path, name = os.path.split(fullfile)
@@ -350,7 +350,16 @@ if __name__ == '__main__':
     
     if args.recepients:
         send_mail(args.recepients, 'Weekly station status', body, send=False)
+
+
+if __name__ == '__main__':
+    args = sys.argv
+    args.pop(0) # remove script name from arguments
     
+    if not args:
+        args.append('-h') # call help if no arguments
+
+    main(*args)
     
     
     

@@ -338,7 +338,7 @@ def ensure_datetime(value, is_date=False, tzinfo=dateutil.tz.tzutc()):
 # If run as script
 # -----------------------------------------------------------------------------
 
-def parse_arguments():
+def parse_arguments(*args):
     parser = argparse.ArgumentParser()
 
     parser.add_argument('-d', '--datastore', dest='datastore', metavar='<filename>',
@@ -361,7 +361,7 @@ def parse_arguments():
                         default=None,
                         help='End date for data plotting.')
                         
-    return parser.parse_args()    
+    return parser.parse_args(args)    
     
 # -----------------------------------------------------------------------------
 # If run as script
@@ -403,12 +403,12 @@ def plot_default(dataset, end, basename):
     mpl.pyplot.close('all')
 
 
-if __name__ == '__main__':
-    # Ensure no interactive plotting
+def main(*args):
+        # Ensure no interactive plotting
     mpl.pyplot.ioff()
     
     # Parse possible commandline arguments
-    args = parse_arguments()
+    args = parse_arguments(*args)
     
     # Get datastore filename
     fullfile = args.datastore
@@ -454,7 +454,16 @@ if __name__ == '__main__':
         fh = plot_individual_electrodes(dataset, limits_yr)
         fh.savefig(basename+'_ecr_elec.png', dpi=300, orientation='horizontal')
         mpl.pyplot.close('all')
+
+    
+if __name__ == '__main__':
+    args = sys.argv
+    args.pop(0) # remove script name from arguments
+    
+    if not args:
+        args.append('-h') # call help if no arguments
         
+    main(*args)    
         
         
 
