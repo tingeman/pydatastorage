@@ -5,11 +5,11 @@ import datetime
 import dateutil
 import pdb
 
-from pydatastorage import config
+from .. import config
 
 parser_path = os.path.dirname(os.path.abspath(inspect.getfile(inspect.currentframe())))
 
-def get_parser(parser_name):
+def get_parser(parser_name, parser_paths=[]):
     """Imports the parser, if it is present in the parser dir.
     
     Parser modules should have a parse function so the calls would 
@@ -30,7 +30,10 @@ def get_parser(parser_name):
     # If any of the following calls raises an exception,
     # there's a problem we can't handle -- let the caller handle it.
 
-    fp, pathname, description = imp.find_module(parser_name, [parser_path])
+    lookin_paths = [parser_path]
+    lookin_paths.extend(parser_paths)
+
+    fp, pathname, description = imp.find_module(parser_name, lookin_paths)
     
     try:
         module = imp.load_module(parser_name, fp, pathname, description)
