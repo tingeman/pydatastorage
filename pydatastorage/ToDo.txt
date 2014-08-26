@@ -1,13 +1,24 @@
 ToDo list
 ---------
 
+- Change package functionality to resemble that of Django. pydatastorage package
+	is installed as standard package on system. An "app" directory is created
+	independently of the package directory, containing settings files, station
+	definitions, h5-files and possibly custom parsers and scripts to post
+	process the data.
+
+- Create a system to "lock" a datastore file, so that nothing is attempted
+	written to the file, while other operations are undertaken (such as sorting
+	or other maintenance).
+
+- Could we somehow allow the settings.xml file to reside in a different 
+	directory? How would the application know where to look? A settings file
+	in installation dir, which points to a secondary location from which to 
+	update the settings already loaded (two-stage load of settings?)
+
 - Make some sort of sorting of file list, before passing it to parser, should
 	sort it in ascending order, so that filenames with dates in them will
 	be processed oldest first
-	
-- Implement splitting up of the ScGr protocol in the ABEM_ERIC_ohm parser.
-	It is a special case, for just a few files, but it would be nice to have 
-	them all in the time series.
 	
 - Add sort method to DataSet subclasses. It should go through relevant tables
 	of the DataSet and sort them on disk in chronological order.
@@ -60,6 +71,10 @@ ToDo list
 		
 COMPLETED
 ---------
+
+- Implement splitting up of the ScGr protocol in the ABEM_ERIC_ohm parser.
+	It is a special case, for just a few files, but it would be nice to have 
+	them all in the time series.
 
 - Update h5io module to look for known data set types in /DataSets/ group when
 	opening a hdf5 DataStore file. Child groups containing known data set types
