@@ -1,0 +1,21 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<settings>
+	<paths>
+		<basedir>C:/THIN/02_Code/python_packages/pydatastorage/pydatastorage/template_project</basedir> <!-- Base directory of application -->
+		<parserdir>%basedir%/parsers</parserdir> <!-- Directory where custom parsers are placed (tag may be repeated) -->
+		<xmldefdir>%basedir%/xml_definitions</xmldefdir> <!-- Directory where station xml definitions are located -->
+		<!-- 
+			 Add additional path variables below, that can be used as 
+			 abbreviations in station definition xml files. 
+			 Use surrounded by %-signs to automatically expand. 
+			 (Just like basedir is being expanded here...)
+			 The order in which definitions are made matters. If since 
+			 basedir is defined as the first tag, it can be expanded in 
+			 all subsequent tags. Any tags defined in this file can be 
+			 expanded in station.xml files.
+																			-->
+		<h5dir>%basedir%/h5_files</h5dir> <!-- Directory where to place the generated h5 files -->
+		<datadir>%basedir%/data_files</datadir> <!-- Base directory for raw data files -->
+		
+	</paths>
+</settings>

@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<settings>
+	<version>1.0</version>
+	<paths>
+		<basedir>C:/THIN/02_Code/python_packages/pydatastorage/pydatastorage</basedir> <!-- Base directory of application -->
+		<parserdir></parserdir>                                                        <!-- Directory where custom parsers are placed (tag may be repeated) -->
+		<xmldefdir>%basedir%/xml_definitions</xmldefdir>                               <!-- Directory where station xml definitions are located -->
+		<!-- Add additional path variablesbelow, that can be used as 
+			 abbreviations in station definition xml files. 
+			 Use surrounded by %-signs to automatically expand. -->
+		<h5dir>%basedir%/h5_files</h5dir>                                              <!-- Directory where to place the generated h5 files -->
+		<datadir>%basedir%/data_files</datadir>                                        <!-- Base directory for raw data files -->
+	</paths>
+</settings>

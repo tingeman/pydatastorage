@@ -1,11 +1,9 @@
 from lxml import etree
 import os
+import shutil
 import inspect
 import glob
 import pdb
-
-import config
-import tag_processors
 
 
 """
@@ -32,11 +30,14 @@ MATLAB will read ZLIB compressed files...  https://www.mail-archive.com/pytables
 
 """
 
-settings_path = os.path.dirname(os.path.abspath(inspect.getfile(inspect.currentframe())))
-settings_file = os.path.join(settings_path, 'settings.xml')
+
+module_path = os.path.dirname(os.path.abspath(inspect.getfile(inspect.currentframe())))
+settings_file = os.path.join(module_path, 'settings.xml')
 
 def run_auto_process(deffile=None):
-    config.get_settings(settings_path, settings_file)
+    import config
+    import tag_processors
+    
     # iterate over xml files in the xmldefdir
     print '-'*80
     
@@ -65,4 +66,27 @@ def run_auto_process(deffile=None):
             
         print '-'*80
  
+
+def setup_project(path):
+    """Create a new project in the path specified"""
+        
+    template_path = os.path.join(module_path, 'template_project')
+    shutil.copytree(template_path, path, symlinks=False, ignore=None)
     
+    # update setting.xml file
+    xml_filename = os.path.join(path, 'settings.xml')
+    #import xml.etree.ElementTree as ET
+    
+    from lxml import etree
+
+    parser = etree.XMLParser(remove_comments=False)
+    tree = etree.parse(xml_filename, parser=parser)
+    
+    #tree = ET.parse(xml_filename)
+    root = tree.getroot()
+    for paths in root.iter('paths'):
+        for p in paths.iter('basedir'):
+            p.text = path
+    
+    tree.write(xml_filename, encoding="UTF-8", xml_declaration=True)
+        
