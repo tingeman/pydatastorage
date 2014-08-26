@@ -3,7 +3,7 @@
 import os
 import numpy as np
 
-from parsers import BaseParser
+from pydatastorage.parsers import BaseParser
 import ERT_data
 import parse_ECR_data
 

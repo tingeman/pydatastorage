@@ -181,9 +181,18 @@ class ParserTagProcessor(BaseTagProcessor):
         else:
             kwgs = {}
         
+        if ('parserdir' not in kwargs['SETTINGS'].paths or 
+                        not kwargs['SETTINGS'].paths.parserdir):
+            lookin_paths = []
+        elif isinstance(kwargs['SETTINGS'].paths.parserdir, (str, unicode)):
+            lookin_paths = [kwargs['SETTINGS'].paths.parserdir]
+        else:
+            lookin_paths = kwargs['SETTINGS'].paths.parserdir
+        
         try:
-            Parser = parsers.get_parser(self.parser_name)
+            Parser = parsers.get_parser(self.parser_name, lookin_paths)
         except ImportError as e:
+            pdb.set_trace()
             print "parser error: ", e
             return
             

@@ -9,7 +9,7 @@ import dateutil.parser
 import dateutil.tz
 import time
 
-from parsers import BaseParser
+from pydatastorage.parsers import BaseParser
 
 import ERT_data
 

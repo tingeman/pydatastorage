@@ -1,6 +1,6 @@
 """Test parser module. Just showing the functionality of a parser."""
 
-from parsers import BaseParser
+from pydatastorage.parsers import BaseParser
 
 #print "test_parser module was loaded."
 
