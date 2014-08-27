@@ -737,7 +737,7 @@ class OHM_file(ERTdata):
                 if self.adr_file is not None:
                     # If we have address file information,
                     # calculate the electrode X locations in profile coordinates
-                    elec = (np.arange(self.adr_file.nTakeouts))*self.e_spacing
+                    elec = (np.arange(self.adr_file[0].nTakeouts))*self.e_spacing
                     # use center of profile as X=0
                     elec = elec-np.max(elec)/2
                 else:
