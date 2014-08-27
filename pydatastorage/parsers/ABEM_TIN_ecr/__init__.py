@@ -34,10 +34,26 @@ class Parser(BaseParser):
             return True
         
         # Read eZ and eWP files
-        eZ_file = os.path.join(self.data_path, eZ_file)
-        eWP_file = os.path.join(self.data_path, eWP_file)
         
-        ERTlayout = ERT_data.ERTdata(eZfile=eZ_file, eWPfile=eWP_file)
+        # consider including them in kwargs and using pop with default None.
+        # Might look cleaner in code...
+        if eZ_file is not None:
+            self.eZ_file = os.path.join(self.data_path, eZ_file)
+        else:
+            self.eZ_file = eZ_file
+        
+        if eWP_file is not None:
+            self.eWP_file = os.path.join(self.data_path, eWP_file)
+        else:
+            self.eWP_file = eWP_file
+        
+        if config_path is None:
+            self.config_path = os.path.dirname(self.eWP_file or self.eZ_file)
+        else:
+            self.config_path = config_path
+        
+        ERTlayout = ERT_data.ERTdata(eZfile=eZ_file, eWPfile=eWP_file,
+                                     config_path=self.config_path)
         
         #print " "
         #print eZ_file
@@ -173,7 +189,11 @@ class Parser(BaseParser):
             # Handle Resistance
             timestamp = self.h5dataset.get_timestamp(d['time'])
             kwgs = dict()
-            kwgs['SensorID'] = d['eid']
+            kwgs['SensorID'] = d['eid'] # the 'eid' from ECR files originates
+                                        # from the electrode number in the
+                                        # address file. This is also used as
+                                        # SensorID by ABEM_ERIC_ohm parser,
+                                        # so it should be safe to do this!
             kwgs['TimeStamp'] = timestamp
             kwgs['Name'] = 'ECR FocusOne'
             kwgs['DataTypeID'] = self.h5dataset.get_datatypeid(Name='R')

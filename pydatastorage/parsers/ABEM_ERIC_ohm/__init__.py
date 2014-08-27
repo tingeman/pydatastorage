@@ -5,6 +5,7 @@ import numpy as np
 import zipfile
 import pdb
 import re
+import datetime as dt
 import dateutil.parser
 import dateutil.tz
 import time
@@ -21,7 +22,7 @@ class InCompleteParseError(Exception):
 class Parser(BaseParser):
     name = "ABEM_ERIC_ohm"
     
-    def parse(self, eZ_file=None, eWP_file=None, **kwargs):
+    def parse(self, eZ_file=None, eWP_file=None, config_path=None, **kwargs):
         print "-"*80
         print "{0} parser invoked.".format(self.name)
         print "-"*80
@@ -40,13 +41,30 @@ class Parser(BaseParser):
             return True
         
         # Read eZ and eWP files
-        self.eZ_file = os.path.join(self.data_path, eZ_file)
-        self.eWP_file = os.path.join(self.data_path, eWP_file)
+        
+        # consider including them in kwargs and using pop with default None.
+        # Might look cleaner in code...
+        if eZ_file is not None:
+            self.eZ_file = os.path.join(self.data_path, eZ_file)
+        else:
+            self.eZ_file = eZ_file
+        
+        if eWP_file is not None:
+            self.eWP_file = os.path.join(self.data_path, eWP_file)
+        else:
+            self.eWP_file = eWP_file
+        
+        if config_path is None:
+            self.config_path = os.path.dirname(self.eWP_file or self.eZ_file)
+        else:
+            self.config_path = config_path
+            
         self.SRID = kwargs['eWP_SRID']
         
         ERTlayout = ERT_data.ERTdata(eZfile=self.eZ_file, 
                                      eWPfile=self.eWP_file,
-                                     SRID=self.SRID)
+                                     SRID=self.SRID,
+                                     config_path=self.config_path)
         
         #print " "
         #print eZ_file
@@ -206,7 +224,8 @@ class Parser(BaseParser):
                                           zip_file=kwargs.pop('zip_file', None),
                                           eWPfile=self.eWP_file,
                                           eZfile=self.eZ_file,
-                                          SRID=self.SRID)
+                                          SRID=self.SRID,
+                                          config_path=self.config_path)
 
         # Correct for a few cases where both protocols were collected
         # as one.
@@ -355,7 +374,7 @@ class Parser(BaseParser):
             # start_time = ohm_file.start_time[snum].replace(tzinfo=tzinfo)
             end_time = ohm_file.end_time[snum].replace(tzinfo=tzinfo)
             
-            if end_time is None:
+            if end_time is None or len(ohm_file.data[snum])==0:
                 # End time has not been recorded. We will assume 10 sec
                 # per measurement and estimate measurement times on this
                 # basis.
