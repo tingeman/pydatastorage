@@ -23,6 +23,7 @@ from setuptools import setup, find_packages
 
 if __name__ == "__main__":
     setup(
+        zip_safe=False,
         name="pydatastorage",
         version="0.6",
         description="Package for storing georelated timeseries in HDF5 files.",
