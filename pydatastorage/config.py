@@ -1,6 +1,6 @@
 import re
 import os
-import inspect
+import sys
 from collections import OrderedDict as odict
 from collections import defaultdict
 from lxml import etree
@@ -8,6 +8,26 @@ import pdb
 
 ENVIRONMENT_VARIABLE = "PYDATASTORAGE_SETTINGS_FILE"
 
+
+def module_path():
+    """Return the path of the current module (filename is stripped away)"""
+    def ensure_unicode(s):
+        """ensure that string is unicode"""
+        if not isinstance(s, unicode):
+            encoding = sys.getfilesystemencoding()
+            s = unicode(s, encoding)
+        return s
+            
+    def we_are_frozen():
+        # All of the modules are built-in to the interpreter, e.g., by py2exe
+        return hasattr(sys, "frozen")
+
+    
+    if we_are_frozen():
+        return os.path.dirname(ensure_unicode(sys.executable))
+        
+    return os.path.dirname(ensure_unicode(__file__))
+    
 
 def etree_to_dict(t):
     # From http://stackoverflow.com/questions/7684333/converting-xml-to-dictionary-using-elementtree
@@ -185,6 +205,9 @@ class Config(AttrDict):
    
 def get_settings(settings_file):
     # Read and parse configuration xml
+    if not settings_file:
+        return AttrDict()
+        
     settings_xml = etree.parse(settings_file)
     settings = Config(etree_to_attrdict(settings_xml.getroot())['settings'])
     settings._expand_envvars(settings.paths)
@@ -199,12 +222,12 @@ def load_settings():
         if not user_settings_file: # If it's set but is an empty string.
             raise KeyError
     except KeyError:
-        raise KeyError('Settings cannot be imported, because environment '
-                       'variable {0} is undefined.'.format(ENVIRONMENT_VARIABLE))
+        #raise KeyError('Settings cannot be imported, because environment '
+        #               'variable {0} is undefined.'.format(ENVIRONMENT_VARIABLE))
+        user_settings_file = None
         
     # read and parse global settings
-    global_settings_path = os.path.dirname(os.path.abspath(
-                                    inspect.getfile(inspect.currentframe())))
+    global_settings_path = os.path.abspath(module_path())
     settings = get_settings(os.path.join(global_settings_path,
                                          'global_settings.xml'))
     
