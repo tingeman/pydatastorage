@@ -39,7 +39,7 @@ if __name__ == "__main__":
         
         script_name = argv.pop(0)
         
-        lookin_paths = [module_path,os.path.join(module_path,'scripts')]
+        lookin_paths = [module_path(),os.path.join(module_path(),'scripts')]
                         
         fp, pathname, description = imp.find_module(script_name, lookin_paths)
     
