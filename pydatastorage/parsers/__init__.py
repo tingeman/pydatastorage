@@ -6,7 +6,7 @@ import datetime
 import dateutil
 import pdb
 
-from .. import config
+from pydatastorage import config
 
 def module_path():
     """Return the path of the current module (filename is stripped away)"""

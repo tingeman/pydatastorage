@@ -13,7 +13,7 @@ import zipfile
 import warnings
 import pdb
 
-import config
+from pydatastorage import config
 
 def remove_comments(line, sep):
     for s in sep:
