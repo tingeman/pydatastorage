@@ -1,11 +1,24 @@
 ToDo list
 ---------
 
+- Add new parsers:
+	ABEM_LS_db
+	Campbell_CR_logger
+	HOBO_logger
+
+- Add e-mail tags to custom settings.xml. Should have information about
+	SMTP server as well as username and password, and possibly type of 
+	connection (SSL or plain).
+
 - Clever way to run test suite... which sets up os.envirion parameter!
 	Possibly a script to run before running nosetests?
 	Or a wrapper that sets up environment and then runs nosetests?
 	Then remember to reimplement exception when environment is not set in
 	config.py!
+
+- Improve speed in ABEM_ERIC_ohm parser. Read Quadrupole table into memory, 
+	and test the existence of quadrupoles against memory copy instead of 
+	on disk search.
 	
 - Add comments to code, including intended usage instructions in modules.
 
