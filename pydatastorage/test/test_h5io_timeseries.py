@@ -1,6 +1,5 @@
 from __future__ import absolute_import
 import unittest
-import inspect
 import os
 import os.path
 import sys
@@ -14,8 +13,12 @@ import tables
 if __name__ == '__main__' and __package__ is None:
     sys.path.append(os.path.dirname(os.path.abspath('.')))
 
-import h5io.datastore
-import h5io.timeseries
+try:
+    import h5io
+except:
+    from .. import h5io
+    
+
 
 
 
@@ -56,10 +59,27 @@ unittest.TestCase.assertTrue
 unittest.TestCase.assertTupleEqual
 """ 
 
+def module_path():
+    """Return the path of the current module (filename is stripped away)"""
+    def ensure_unicode(s):
+        """ensure that string is unicode"""
+        if not isinstance(s, unicode):
+            encoding = sys.getfilesystemencoding()
+            s = unicode(s, encoding)
+        return s
+            
+    def we_are_frozen():
+        # All of the modules are built-in to the interpreter, e.g., by py2exe
+        return hasattr(sys, "frozen")
+    
+    if we_are_frozen():
+        return os.path.dirname(ensure_unicode(sys.executable))
+        
+    return os.path.dirname(ensure_unicode(__file__))
+
+
 dstore = None
-module_path = os.path.dirname(os.path.abspath(
-                            inspect.getfile(inspect.currentframe())))
-h5_file_path = os.path.join(module_path, 'h5_files')
+h5_file_path = os.path.join(module_path(), 'h5_files')
 
 
 def setUpModule(*args, **kwargs):
