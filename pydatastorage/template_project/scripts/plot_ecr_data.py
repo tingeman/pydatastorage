@@ -1,6 +1,6 @@
 import pdb
 import os.path
-import inspect
+import sys
 import numpy as np
 import matplotlib.pyplot as plt
 import dateutil.parser
@@ -18,8 +18,25 @@ from pandas import DataFrame
 
 import pydatastorage.h5io.datastore as datastore
 
-script_path = os.path.dirname(os.path.abspath(
-                              inspect.getfile(inspect.currentframe())))
+
+def module_path():
+    """Return the path of the current module (filename is stripped away)"""
+    def ensure_unicode(s):
+        """ensure that string is unicode"""
+        if not isinstance(s, unicode):
+            encoding = sys.getfilesystemencoding()
+            s = unicode(s, encoding)
+        return s
+            
+    def we_are_frozen():
+        # All of the modules are built-in to the interpreter, e.g., by py2exe
+        return hasattr(sys, "frozen")
+    
+    if we_are_frozen():
+        return os.path.dirname(ensure_unicode(sys.executable))
+        
+    return os.path.dirname(ensure_unicode(__file__))
+
 
 # -----------------------------------------------------------------------------
 # Just BACKUP
@@ -415,7 +432,7 @@ def main(*args):
     if not fullfile:
         # Default to ILU-ERT-01 datastore, if none is given!
         filename = r"ILU-ERT-01.h5"
-        filepath = os.path.join(script_path, '..', 'h5_files')
+        filepath = os.path.join(module_path(), '..', 'h5_files')
         fullfile = os.path.join(filepath, filename)
 
     # Where should output go?
