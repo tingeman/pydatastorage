@@ -1,6 +1,13 @@
 ToDo list
 ---------
 
+- Clever way to run test suite... which sets up os.envirion parameter!
+	Possibly a script to run before running nosetests?
+	Or a wrapper that sets up environment and then runs nosetests?
+	Then remember to reimplement exception when environment is not set in
+	config.py!
+	
+- Add comments to code, including intended usage instructions in modules.
 
 - Create a system to "lock" a datastore file, so that nothing is attempted
 	written to the file, while other operations are undertaken (such as sorting
