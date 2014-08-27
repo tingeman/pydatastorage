@@ -91,6 +91,12 @@ def setup_project(path):
     template_path = os.path.join(module_path(), 'template_project')
     shutil.copytree(template_path, path, symlinks=False, ignore=None)
     
+    for root, dirs, files in os.walk(path):  
+        for this in dirs:  
+            os.chmod(os.path.join(root, this), 0777)
+        for this in files:
+            os.chmod(os.path.join(root, this), 0777)
+    
     # update setting.xml file
     xml_filename = os.path.join(path, 'settings.xml')
     #import xml.etree.ElementTree as ET
