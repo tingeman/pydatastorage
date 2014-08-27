@@ -1,6 +1,10 @@
 ToDo list
 ---------
 
+- Add django app to handle signing up for e-mails (low priority)
+
+- Add django app to show graphs and stats.
+
 - Add new parsers:
 	ABEM_LS_db
 	Campbell_CR_logger
