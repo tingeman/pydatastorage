@@ -599,7 +599,11 @@ class OHM_file(ERTdata):
                 
                 # Now construct the structured array with all the electrode information.
                 self.data.append(np.array(data, dtype=self.data_dtype))
-            
+                
+                if len(data) != self.n_data[-1]:
+                    # Possibly write to a log file or print a warning
+                    self.n_data[-1] = len(data) # save the correct number of data
+                
             self.end_time.pop(0) # Remove the first end_time to align times
                                  # correctly.
             
