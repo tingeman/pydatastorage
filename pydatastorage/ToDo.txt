@@ -1,6 +1,8 @@
 ToDo list
 ---------
 
+- Testing commit from galaxy tab!
+
 - Add django app to handle signing up for e-mails (low priority)
 
 - Add django app to show graphs and stats.
