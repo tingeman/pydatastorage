@@ -28,6 +28,9 @@ obj/
 _ReSharper*/
 [Tt]est[Rr]esult*
 
+# Pycharm project folder
+.idea/
+
 #python specific
 *.pyc
 
