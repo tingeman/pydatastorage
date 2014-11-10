@@ -86,7 +86,7 @@ class BaseParser(object):
         # on to the parse_file_method
         
         for filename in self.file_list:
-            self.parse_file(fileneme, **kwargs)
+            self.parse_file(filename, **kwargs)
         
         return True # If parsing of files were successful
                     # otherwise return false or raise an exception...

@@ -15,7 +15,7 @@ class InCompleteParseError(Exception):
 class Parser(BaseParser):
     name = "ABEM_TIN_ecr"
     
-    def parse(self, eZ_file=None, eWP_file=None, **kwargs):
+    def parse(self, eZ_file=None, eWP_file=None, config_path=None, **kwargs):
         print "-"*80
         print "{0} parser invoked.".format(self.name)
         print "-"*80
