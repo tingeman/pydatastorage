@@ -9,6 +9,7 @@ from pydatastorage.parsers import BaseParser
 import ERT_data
 import pyabemls
 
+tz_string = '+00:00'
 
 class InCompleteParseError(Exception):
     pass
@@ -54,9 +55,13 @@ class Parser(BaseParser):
         else:
             self.config_path = config_path
         
-        ERTlayout = ERT_data.ERTdata(eZfile=eZ_file, eWPfile=eWP_file,
-                                     config_path=self.config_path)
+        self.SRID = kwargs['eWP_SRID']
         
+        ERTlayout = ERT_data.ERTdata(eZfile=self.eZ_file, 
+                                     eWPfile=self.eWP_file,
+                                     SRID=self.SRID,
+                                     config_path=self.config_path)
+
         #print " "
         #print eZ_file
         #print eWP_file
@@ -150,7 +155,7 @@ class Parser(BaseParser):
 
         # Parse individual data points and add them to Sensor Properties table
         try:
-            ls_proj = pyabemls.ABEMLS_project(filename, xml_path)
+            ls_proj = pyabemls.ABEMLS_project(filename, xml_path=xml_path)
         except:
             print "   Parsing file: {0}".format(relative_file)
             print "   Parser error: {0}".format(sys.exec_info())
@@ -205,7 +210,7 @@ def add_task(h5dataset=None, abem_ls_project=None, task_id=None):
 
     task_info = abem_ls_project.tasks.loc[abem_ls_project.tasks['ID'] == task_id]
 
-    has_ecr = bool(task_info['nECRdata'])
+    has_ecr = bool(task_info['nECRdata'].values[0])
     has_measurements = abem_ls_project.has_measurements(task_id=task_id)
 
     if not (has_ecr or has_measurements):
@@ -231,7 +236,7 @@ def add_task(h5dataset=None, abem_ls_project=None, task_id=None):
                'Value': os.path.basename(task_info['SpreadFile'].values[0])})
 
     # Add all the settings to the paramter dictionary
-    for k,v in task_settings[session_id]:
+    for k,v in task_settings[session_id].items():
         ps.append({'Name': k, 'Value': v})
 
     # check if this combination of parameters is already in the tables
@@ -247,7 +252,7 @@ def add_task(h5dataset=None, abem_ls_project=None, task_id=None):
     # -----------------------------------------------------------------
     # Add a time slice
 
-    timestamp = h5dataset.get_timestamp(task_info['Time'].values[0])
+    timestamp = h5dataset.get_timestamp(task_info['Time'].values[0]+tz_string)
     kwgs = dict()
     kwgs['SliceID'] = None # Use next available ID
     kwgs['TimeStamp'] = timestamp
@@ -284,16 +289,15 @@ def add_ecr_data(h5dataset=None, ecr_data=None, slice_id=None, task_id=None,
     :return:
     """
 
-    for row in ecr_data.iterrows():
-        eid = abem_ls_project.get_electrode_id(row['SwitchAddress'], task_id)
+    for _,row in ecr_data.iterrows():      # _ is an index which is not used
+        eid = abem_ls_project.get_electrode_id(switch_address=row['SwitchAddress'], task_id=task_id)
 
         # Handle Resistance
-        timestamp = h5dataset.get_timestamp(row['Time'])
+        timestamp = h5dataset.get_timestamp(row['Time']+tz_string)
         kwgs = dict()
         kwgs['SensorID'] = eid
         kwgs['TimeStamp'] = timestamp
         kwgs['Name'] = 'ECR FocusOne'
-
         kwgs['DataTypeID'] = h5dataset.get_datatypeid(Name='R')
         kwgs['Value'] = row['ResistanceValue']
         kwgs['Stdev'] = np.NaN
@@ -439,7 +443,7 @@ def add_measurement_data(h5dataset=None, task_data=None, task_id=None,
             kwgs = {'A_ID': c1, 'B_ID': c2, 'M_ID': p1, 'N_ID': p2}
             qkey = h5dataset.Quadrupole._get_quadrupolekey(**kwgs)
 
-            timestamp = h5dataset.get_timestamp(dat.Time)
+            timestamp = h5dataset.get_timestamp(dat.Time+tz_string)
             datatype_name = pyabemls.DATATYPES[dat.DatatypeID]['Name']
             kwgs = dict()
             kwgs['MeasureID'] = ds_mid
@@ -505,7 +509,10 @@ def choose_acq_session(task_data, ecr_data, task_settings, sessions):
     # 1) Get time span of measurements and time span of ecr data
     ecr_span = [ecr_data['Time'].min(), ecr_data['Time'].max()]
     data_span = [task_data['Time'].min(), task_data['Time'].max()]
-    time_span = [np.min(ecr_span[0], data_span[0]), np.max(ecr_span[1], data_span[1])]
+    time_span = [sorted([ecr_span[0], data_span[0]])[0], sorted([ecr_span[1], data_span[1]])[1]]
+    # using sorted(...)[0] is a trick to get the smalest time of the
+    # two time-strings passed, since np.min(...) does not work with
+    # lists of strings. (likewise sorted(...)[1] = max())
 
     # 2) Filter out any sessions after last measurement / ecr data point
     ecr_sessions = sessions[sessions['Time']>ecr_span[1]]['ID'].values
