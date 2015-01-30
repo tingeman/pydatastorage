@@ -133,11 +133,9 @@ class Parser(BaseParser):
     def parse_file(self, filename, **kwargs):
         #print "   Parsing file: {0}".format(filename)
         
-        relative_file = filename.replace(self.data_path, '').decode('string-escape')
-        # The .decode call is to solve a problem occuring when relative_file
-        # starts with a \ and a character that forms an escape sequence.
-        # This character sequence is apparently handled differently in the 
-        # write-string-to-table method and the getWhereList method of pytables.
+        relative_file = filename.replace(self.data_path, '').replace('\\','/')
+        # make sure to use forward slash as path separator, as pandas does not
+        # properly handle comparisons involving strings with back slashes.
         
         # Check if file is already in the data store
         if self.h5dataset.DataFile.exists('FileName', relative_file):
