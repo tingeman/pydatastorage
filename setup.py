@@ -25,7 +25,7 @@ if __name__ == "__main__":
     setup(
         zip_safe=False,
         name="pydatastorage",
-        version="0.72",
+        version="0.73",
         description="Package for storing georelated timeseries in HDF5 files.",
         author="Thomas Ingeman-Nielsen",
         author_email="tin@byg.dtu.dk",
