@@ -4,6 +4,7 @@ import os
 import numpy as np
 import warnings
 import time
+import pdb
 
 from pydatastorage.parsers import BaseParser
 import ERT_data
@@ -70,7 +71,7 @@ class Parser(BaseParser):
         
         # Check if there are any sensors in table
         nsensors = len(self.h5dataset.group.Sensor)
-        
+                
         if nsensors == 0:
         # if no:
             
@@ -207,7 +208,7 @@ def add_task(h5dataset=None, abem_ls_project=None, task_id=None):
     :return: integer
         Returns the id of the slice just added.
     """
-
+    
     task_info = abem_ls_project.tasks.loc[abem_ls_project.tasks['ID'] == task_id]
 
     has_ecr = bool(task_info['nECRdata'].values[0])
@@ -219,7 +220,7 @@ def add_task(h5dataset=None, abem_ls_project=None, task_id=None):
     task, etest = abem_ls_project.get_task(task_id=task_id)
     task_settings = abem_ls_project.get_settings_dict(task_id=task_id)
     task_sessions = abem_ls_project.get_sessions(task_id=task_id)
-
+    
     # Figure out which Acquisition settings to add
     session_id = choose_acq_session(task, etest, task_settings, task_sessions)
 
@@ -269,7 +270,7 @@ def add_task(h5dataset=None, abem_ls_project=None, task_id=None):
 
     if has_measurements:
         add_quadrupole_data(h5dataset, task_id=task_id, abem_ls_project=abem_ls_project)
-        add_measurement_data(h5dataset, task, slice_id=SliceID)
+        add_measurement_data(h5dataset, task, task_id=task_id, slice_id=SliceID, abem_ls_project=abem_ls_project)
 
 
 
@@ -407,7 +408,10 @@ def add_measurement_data(h5dataset=None, task_data=None, task_id=None,
 
     # Iterate over all unique measurements
     for mid in task_data.MeasureID.unique():
-        mdata = task_data[task_data.MeasureID==mid]
+        tempid = np.array(task_data['MeasureID']==mid)
+        tempid = np.nonzero(tempid)[0]
+        mdata = task_data.iloc[tempid]
+        #mdata = task_data[np.array(task_data.MeasureID==mid)]
 
         # Terramerter LS channel layout:
         #
@@ -424,9 +428,9 @@ def add_measurement_data(h5dataset=None, task_data=None, task_id=None,
         #                 to the current that can be calculated from R and U
         #                 values reported for channels 01 to 04 on DTU unit.
 
-        tx_current_id = np.logical_and(mdata.channel==14, mdata.DatatypeID==7)
+        tx_current_id = np.logical_and(mdata.Channel==14, mdata.DatatypeID==6)
         I_value = mdata[tx_current_id].DataValue.values[0]
-        I_std = mdata[tx_current_id].SDev.values[0]
+        I_std = mdata[tx_current_id].DataSDev.values[0]
 
         mn_data = mdata[mdata.Channel.isin(MN_channels)]
 
@@ -507,24 +511,42 @@ def choose_acq_session(task_data, ecr_data, task_settings, sessions):
 
 
     # 1) Get time span of measurements and time span of ecr data
-    ecr_span = [ecr_data['Time'].min(), ecr_data['Time'].max()]
-    data_span = [task_data['Time'].min(), task_data['Time'].max()]
-    time_span = [sorted([ecr_span[0], data_span[0]])[0], sorted([ecr_span[1], data_span[1]])[1]]
-    # using sorted(...)[0] is a trick to get the smalest time of the
-    # two time-strings passed, since np.min(...) does not work with
-    # lists of strings. (likewise sorted(...)[1] = max())
+    if len(ecr_data) > 0:
+        ecr_span = [ecr_data['Time'].min(), ecr_data['Time'].max()]
+    else:
+        ecr_span = None
+    
+    if len(task_data) > 0:
+        data_span = [task_data['Time'].min(), task_data['Time'].max()]
+    else:
+        data_span = None
+    
+    if ecr_span is not None and data_span is not None:
+        time_span = [sorted([ecr_span[0], data_span[0]])[0], sorted([ecr_span[1], data_span[1]])[1]]
+        # using sorted(...)[0] is a trick to get the smalest time of the
+        # two time-strings passed, since np.min(...) does not work with
+        # lists of strings. (likewise sorted(...)[1] = max())
+    elif ecr_span is None:
+        time_span = data_span
+    else:
+        time_span = ecr_span
 
     # 2) Filter out any sessions after last measurement / ecr data point
-    ecr_sessions = sessions[sessions['Time']>ecr_span[1]]['ID'].values
-    # if there are multiple sessions starting before the first ecr data,
-    # include only the latest session starting before ecr data.
-    sessions_before_ecr = sessions[sessions['Time']<ecr_span[0]]['ID'].values
-    if sessions_before_ecr and len(sessions_before_ecr)>1:
-        ecr_sessions = [sid for sid in ecr_sessions if not sid in sorted(sessions_before_ecr)[:-1]]
-    # get the session ids that actually correspond to measured data
-    task_sessions = task_data['SessionID'].unique()
+    ecr_sessions = np.array([])
+    task_sessions = np.array([])
+    if ecr_span is not None:
+        ecr_sessions = sessions[sessions['Time']>ecr_span[1]]['ID'].values
+        # if there are multiple sessions starting before the first ecr data,
+        # include only the latest session starting before ecr data.
+        sessions_before_ecr = sessions[sessions['Time']<ecr_span[0]]['ID'].values
+        if sessions_before_ecr and len(sessions_before_ecr)>1:
+            ecr_sessions = [sid for sid in ecr_sessions if not sid in sorted(sessions_before_ecr)[:-1]]
+    if data_span is not None:
+        # get the session ids that actually correspond to measured data
+        task_sessions = task_data['SessionID'].unique()
+
     # Now create the filtered list of ids.
-    session_ids = np.unique(ecr_sessions, task_sessions)
+    session_ids = np.union1d(ecr_sessions, task_sessions)
 
     # 3) Do the combined measurements and ecr span more than one session?
     if len(session_ids) == 1:
