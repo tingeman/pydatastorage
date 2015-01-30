@@ -1,6 +1,5 @@
 from __future__ import absolute_import
 import unittest
-import inspect
 import os
 import os.path
 import sys
@@ -10,16 +9,13 @@ import datetime as dt
 try:
     import h5io.datastore
 except:
-    from ..h5io import datastore
-    class h5io(object):
-        datastore = datastore
+    from .. import h5io
+    
 
 try:
     import h5io.ert_timelapse
 except:
-    from ..h5io import ert_timelapse
-    class h5io(object):
-        ert_timelapse = ert_timelapse
+    from .. import h5io
 
 """
 Available assertion methods, callable within TestCase by invoking f.ex.:
@@ -74,6 +70,25 @@ unittest.TestCase.assertTupleEqual
 # Module initialization code
 # -----------------------------------------------------------------------------
 
+def module_path():
+    """Return the path of the current module (filename is stripped away)"""
+    def ensure_unicode(s):
+        """ensure that string is unicode"""
+        if not isinstance(s, unicode):
+            encoding = sys.getfilesystemencoding()
+            s = unicode(s, encoding)
+        return s
+            
+    def we_are_frozen():
+        # All of the modules are built-in to the interpreter, e.g., by py2exe
+        return hasattr(sys, "frozen")
+    
+    if we_are_frozen():
+        return os.path.dirname(ensure_unicode(sys.executable))
+        
+    return os.path.dirname(ensure_unicode(__file__))
+    
+    
 # To make test suite callable from within ipython
 # http://stackoverflow.com/questions/11536764/attempted-relative-import-in-non-package-even-with-init-py
 if __name__ == '__main__' and __package__ is None:
@@ -81,9 +96,8 @@ if __name__ == '__main__' and __package__ is None:
 
 global h5f
 h5f = None
-module_path = os.path.dirname(os.path.abspath(
-                            inspect.getfile(inspect.currentframe())))
-h5_file_path = os.path.join(module_path, 'h5_files')
+
+h5_file_path = os.path.join(module_path(), 'h5_files')
 
 
 # -----------------------------------------------------------------------------
@@ -181,7 +195,7 @@ class CreateTimeLapseDatasetTestCase(unittest.TestCase):
             self.assertTrue(t in tl1.group._v_children)
 
         # Now create a new instance of the data set created in tl1
-        tl3 = h5io.timelapse.TimeLapseDataSet(
+        tl3 = h5io.ert_timelapse.ERTTimeLapseDataSet(
                                         group=h5f.h5file.root.DataSets,
                                         name=tl1_name)
         

@@ -1,6 +1,5 @@
 from __future__ import absolute_import
 import unittest
-import inspect
 import os
 import os.path
 import sys
@@ -8,19 +7,16 @@ import pdb
 import datetime as dt
 import numpy as np
 
+
 try:
     import h5io.datastore
 except:
-    from ..h5io import datastore
-    class h5io(object):
-        datastore = datastore
+    from .. import h5io
 
 try:
     import h5io.timelapse
 except:
-    from ..h5io import timelapse
-    class h5io(object):
-        timelapse = timelapse
+    from .. import h5io
 
 """
 Available assertion methods, callable within TestCase by invoking f.ex.:
@@ -74,16 +70,33 @@ unittest.TestCase.assertTupleEqual
 # Module initialization code
 # -----------------------------------------------------------------------------
 
+def module_path():
+    """Return the path of the current module (filename is stripped away)"""
+    def ensure_unicode(s):
+        """ensure that string is unicode"""
+        if not isinstance(s, unicode):
+            encoding = sys.getfilesystemencoding()
+            s = unicode(s, encoding)
+        return s
+            
+    def we_are_frozen():
+        # All of the modules are built-in to the interpreter, e.g., by py2exe
+        return hasattr(sys, "frozen")
+    
+    if we_are_frozen():
+        return os.path.dirname(ensure_unicode(sys.executable))
+        
+    return os.path.dirname(ensure_unicode(__file__))
+
+
 # To make test suite callable from within ipython
 # http://stackoverflow.com/questions/11536764/attempted-relative-import-in-non-package-even-with-init-py
 if __name__ == '__main__' and __package__ is None:
     sys.path.append(os.path.dirname(os.path.abspath('.')))
 
-global h5f
-h5f = None
-module_path = os.path.dirname(os.path.abspath(
-                            inspect.getfile(inspect.currentframe())))
-h5_file_path = os.path.join(module_path, 'h5_files')
+#global h5f
+#h5f = None
+h5_file_path = os.path.join(module_path(), 'h5_files')
 
 
 # -----------------------------------------------------------------------------
@@ -107,9 +120,9 @@ def setUpModule(*args, **kwargs):
     pass
     
 def tearDownModule(*args, **kwargs):
-    global h5f
-    h5f.close()
-
+    #global h5f
+    #h5f.close()
+    pass
     
 
 # -----------------------------------------------------------------------------
@@ -128,7 +141,7 @@ class CreateDataStoreTestCase(unittest.TestCase):
     def test_create_datastore(self):
         """Create a datastore file"""
 
-        global h5f
+        #global h5f
         # Create new file (overwrite if exists)
         filename = os.path.join(h5_file_path, 'test1.h5')
 
@@ -146,16 +159,19 @@ class CreateDataStoreTestCase(unittest.TestCase):
         for n in h5f._nodes:
             self.assertTrue(n in h5f.root._v_children)
         
-        # 17 rows in DataType table?
-        self.assertEquals(len(h5f.DataType), 17)
+        # 18 rows in DataType table?
+        self.assertEquals(len(h5f.DataType), 18)
         
         h5f.close()
         
+        return h5f
+        
         
     def test_reopen_datastore(self):
-        global h5f
+        #global h5f
+        #pdb.set_trace()
         # Create the file
-        self.test_create_datastore()
+        h5f = self.test_create_datastore()
         
         h5f.open()
         h5f.root._v_attrs['Test_attr'] = 'Test'
@@ -173,8 +189,8 @@ class CreateDataStoreTestCase(unittest.TestCase):
         for n in h5f_2._nodes:
             self.assertTrue(n in h5f_2.root._v_children)
         
-        # 17 rows in DataType table?
-        self.assertEquals(len(h5f_2.DataType), 17)
+        # 18 rows in DataType table?
+        self.assertEquals(len(h5f_2.DataType), 18)
         
         # has test attribute?
         self.assertEquals(h5f_2.root._v_attrs['Test_attr'], 'Test')

@@ -1,12 +1,28 @@
 #!/usr/bin/env python
 import os
-import inspect
 import sys
 import imp
 
-module_path = os.path.dirname(os.path.abspath(
-                              inspect.getfile(inspect.currentframe())))
-settings_file = os.path.join(module_path, 'settings.xml')
+def module_path():
+    """Return the path of the current module (filename is stripped away)"""
+    def ensure_unicode(s):
+        """ensure that string is unicode"""
+        if not isinstance(s, unicode):
+            encoding = sys.getfilesystemencoding()
+            s = unicode(s, encoding)
+        return s
+            
+    def we_are_frozen():
+        # All of the modules are built-in to the interpreter, e.g., by py2exe
+        return hasattr(sys, "frozen")
+
+    if we_are_frozen():
+        return os.path.dirname(ensure_unicode(sys.executable))
+        
+    return os.path.dirname(ensure_unicode(__file__))
+    
+
+settings_file = os.path.join(module_path(), 'settings.xml')
 
 if __name__ == "__main__":
     os.environ.setdefault("PYDATASTORAGE_SETTINGS_FILE", settings_file)
@@ -23,7 +39,7 @@ if __name__ == "__main__":
         
         script_name = argv.pop(0)
         
-        lookin_paths = [module_path,os.path.join(module_path,'scripts')]
+        lookin_paths = [module_path(),os.path.join(module_path(),'scripts')]
                         
         fp, pathname, description = imp.find_module(script_name, lookin_paths)
     
@@ -35,21 +51,5 @@ if __name__ == "__main__":
                 fp.close()
         
         module.main(*argv)
-        
-        
-        #if not argv[0].endswith('.py'):
-        #    argv[0] += '.py'
-        #
-        #if not os.path.exists(argv[0]):
-        #    argv[0] = os.path.join(module_path,'scripts',argv[0])
-        #
-        #if not os.path.exists(argv[0]):
-        #    raise ValueError('The command ({0}) is not recognized.'.format(argv[0]))
-        #
-        #os.system('python '+' '.join(argv))
-        
-        #script_path = os.path.join(module_path,'scripts',
-        #try:
-        #    
-        #    os.system("script2.py 1")
+
         

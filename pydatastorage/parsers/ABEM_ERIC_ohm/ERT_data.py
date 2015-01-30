@@ -13,7 +13,7 @@ import zipfile
 import warnings
 import pdb
 
-import config
+from pydatastorage import config
 
 def remove_comments(line, sep):
     for s in sep:
@@ -307,7 +307,7 @@ class OHM_file(ERTdata):
         ERTdata.__init__(self, eWPfile=eWPfile, eZfile=eZfile,
                          config_path=config_path,
                          SRID=SRID)
-
+        
         # Set instance file properties
         self.fullfile = filename
         self.filename = fname
@@ -599,7 +599,11 @@ class OHM_file(ERTdata):
                 
                 # Now construct the structured array with all the electrode information.
                 self.data.append(np.array(data, dtype=self.data_dtype))
-            
+                
+                if len(data) != self.n_data[-1]:
+                    # Possibly write to a log file or print a warning
+                    self.n_data[-1] = len(data) # save the correct number of data
+                
             self.end_time.pop(0) # Remove the first end_time to align times
                                  # correctly.
             
@@ -733,15 +737,18 @@ class OHM_file(ERTdata):
             # If electrode information is available from elsewhere,
             # update only profile X coordinates from OHM file
             if self.electrodes.shape[0] != elec.shape[0]:
-                # OK we have the correct number of rows in elec
-                if self.adr_file is not None:
+                # We have the wrong number of electrodes, calculate from
+                # adr file!
+                if self.adr_file[0] is not None:
                     # If we have address file information,
                     # calculate the electrode X locations in profile coordinates
-                    elec = (np.arange(self.adr_file.nTakeouts))*self.e_spacing
+                    elec = (np.arange(self.adr_file[0].nTakeouts))*self.e_spacing
                     # use center of profile as X=0
                     elec = elec-np.max(elec)/2
                 else:
-                    raise ValueError('read_ohm_file: Number of electrodes do not match!')
+                    return # return without adding profile coordinates,
+                           # since we don't have the info available!
+                    # raise ValueError('read_ohm_file: Number of electrodes do not match!')
             
             # Assume straight profile measurements, Y's are zeros
             self.electrodes['X'] = elec
@@ -812,7 +819,13 @@ class OHM_file(ERTdata):
         self.ORG_filename = [p for p in ORG_filenames]
         
         # Interpolate start and end times
-        delta_t = (self.end_time[0]-self.start_time[0])/data.shape[0]
+        if data.shape[0] > 0:
+            delta_t = (self.end_time[0]-self.start_time[0])/data.shape[0]
+        else:
+            delta_t = dt.timedelta(seconds=10) # assume 10 secs
+                                               # it does not matter since
+                                               # there are no data!
+            
         new_time = self.start_time[0] + delta_t*n_data
         new_time = new_time.replace(microsecond=0)
         self.start_time.append(new_time) 

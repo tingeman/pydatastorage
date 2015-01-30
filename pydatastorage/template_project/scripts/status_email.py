@@ -99,7 +99,7 @@ def send_mail(email_list, subject, body, send=True):
     subject = "Weekly station status"
 
     msg['From'] = sender
-    msg['To'] = ';'.join(email_list)
+    msg['To'] = '; '.join(email_list)
     msg['Subject'] = subject
     msg.attach(MIMEText(body, 'plain'))
     text=msg.as_string()
@@ -128,7 +128,7 @@ def send_mail(email_list, subject, body, send=True):
         s = smtplib.SMTP_SSL('smtp.gmail.com', 465)
         s.login('thomas@i-n.dk', '24HWStin')
     
-        s.sendmail(sender,address_book, text)
+        s.sendmail(sender,msg['To'], text)
         s.quit()   
     else:
         print text
@@ -349,7 +349,7 @@ def main(*args):
             body += create_body(dstore.DataSets.__dict__[dsname], limits)
     
     if args.recepients:
-        send_mail(args.recepients, 'Weekly station status', body, send=False)
+        send_mail(args.recepients, 'Weekly station status', body, send=True)
 
 
 if __name__ == '__main__':

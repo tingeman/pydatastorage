@@ -1,13 +1,31 @@
-import inspect, os
+import sys
+import os
 import glob
 import imp
 import datetime
 import dateutil
 import pdb
 
-from .. import config
+from pydatastorage import config
 
-parser_path = os.path.dirname(os.path.abspath(inspect.getfile(inspect.currentframe())))
+def module_path():
+    """Return the path of the current module (filename is stripped away)"""
+    def ensure_unicode(s):
+        """ensure that string is unicode"""
+        if not isinstance(s, unicode):
+            encoding = sys.getfilesystemencoding()
+            s = unicode(s, encoding)
+        return s
+            
+    def we_are_frozen():
+        # All of the modules are built-in to the interpreter, e.g., by py2exe
+        return hasattr(sys, "frozen")
+
+    if we_are_frozen():
+        return os.path.dirname(ensure_unicode(sys.executable))
+        
+    return os.path.dirname(ensure_unicode(__file__))
+    
 
 def get_parser(parser_name, parser_paths=[]):
     """Imports the parser, if it is present in the parser dir.
@@ -30,7 +48,7 @@ def get_parser(parser_name, parser_paths=[]):
     # If any of the following calls raises an exception,
     # there's a problem we can't handle -- let the caller handle it.
 
-    lookin_paths = [parser_path]
+    lookin_paths = [module_path()]
     lookin_paths.extend(parser_paths)
 
     fp, pathname, description = imp.find_module(parser_name, lookin_paths)
@@ -68,7 +86,7 @@ class BaseParser(object):
         # on to the parse_file_method
         
         for filename in self.file_list:
-            self.parse_file(fileneme, **kwargs)
+            self.parse_file(filename, **kwargs)
         
         return True # If parsing of files were successful
                     # otherwise return false or raise an exception...

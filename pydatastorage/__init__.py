@@ -1,7 +1,7 @@
 from lxml import etree
 import os
+import sys
 import shutil
-import inspect
 import glob
 import pdb
 
@@ -30,9 +30,27 @@ MATLAB will read ZLIB compressed files...  https://www.mail-archive.com/pytables
 
 """
 
+def module_path():
+    """Return the path of the current module (filename is stripped away)"""
+    def ensure_unicode(s):
+        """ensure that string is unicode"""
+        if not isinstance(s, unicode):
+            encoding = sys.getfilesystemencoding()
+            s = unicode(s, encoding)
+        return s
+            
+    def we_are_frozen():
+        # All of the modules are built-in to the interpreter, e.g., by py2exe
+        return hasattr(sys, "frozen")
 
-module_path = os.path.dirname(os.path.abspath(inspect.getfile(inspect.currentframe())))
-settings_file = os.path.join(module_path, 'settings.xml')
+    if we_are_frozen():
+        return os.path.dirname(ensure_unicode(sys.executable))
+        
+    return os.path.dirname(ensure_unicode(__file__))
+
+    
+settings_file = os.path.join(module_path(), 'settings.xml')
+
 
 def run_auto_process(deffile=None):
     import config
@@ -70,8 +88,14 @@ def run_auto_process(deffile=None):
 def setup_project(path):
     """Create a new project in the path specified"""
         
-    template_path = os.path.join(module_path, 'template_project')
+    template_path = os.path.join(module_path(), 'template_project')
     shutil.copytree(template_path, path, symlinks=False, ignore=None)
+    
+    for root, dirs, files in os.walk(path):  
+        for this in dirs:  
+            os.chmod(os.path.join(root, this), 0777)
+        for this in files:
+            os.chmod(os.path.join(root, this), 0777)
     
     # update setting.xml file
     xml_filename = os.path.join(path, 'settings.xml')
