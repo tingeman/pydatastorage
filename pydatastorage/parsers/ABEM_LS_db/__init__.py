@@ -140,7 +140,11 @@ class Parser(BaseParser):
     def parse_file(self, filename, **kwargs):
         print "   Parsing file: {0}".format(filename)
         
-        relative_file = filename.replace(self.data_path, '')
+        relative_file = filename.replace(self.data_path, '').decode('string-escape')
+        # The .decode call is to solve a problem occuring when relative_file
+        # starts with a \ and a character that forms an escape sequence.
+        # This character sequence is apparently handled differently in the 
+        # write-string-to-table method and the getWhereList method of pytables.
         
         # Check if file is already in the data store
         if self.h5dataset.DataFile.exists('FileName', relative_file):
@@ -427,10 +431,16 @@ def add_measurement_data(h5dataset=None, task_data=None, task_id=None,
         #                 The value reported for I for channel 14 corresponds
         #                 to the current that can be calculated from R and U
         #                 values reported for channels 01 to 04 on DTU unit.
-
-        tx_current_id = np.logical_and(mdata.Channel==14, mdata.DatatypeID==6)
-        I_value = mdata[tx_current_id].DataValue.values[0]
-        I_std = mdata[tx_current_id].DataSDev.values[0]
+        
+        if np.any(mdata.Channel == 14):
+            tx_current_id = np.logical_and(mdata.Channel==14, mdata.DatatypeID==6)
+            I_value = mdata[tx_current_id].DataValue.values[0]
+            I_std = mdata[tx_current_id].DataSDev.values[0]
+        else:
+            # No current measurement is reported... what kind of measurement
+            # is this?
+            # Skip it for now!
+            continue
 
         mn_data = mdata[mdata.Channel.isin(MN_channels)]
 
