@@ -140,11 +140,9 @@ class Parser(BaseParser):
     def parse_file(self, filename, **kwargs):
         print "   Parsing file: {0}".format(filename)
         
-        relative_file = filename.replace(self.data_path, '').decode('string-escape')
-        # The .decode call is to solve a problem occuring when relative_file
-        # starts with a \ and a character that forms an escape sequence.
-        # This character sequence is apparently handled differently in the 
-        # write-string-to-table method and the getWhereList method of pytables.
+        relative_file = filename.replace(self.data_path, '').replace('\\','/')
+        # make sure to use forward slash as path separator, as pandas does not
+        # properly handle comparisons involving strings with back slashes.
         
         # Check if file is already in the data store
         if self.h5dataset.DataFile.exists('FileName', relative_file):
@@ -511,7 +509,8 @@ def choose_acq_session(task_data, ecr_data, task_settings, sessions):
     
     # if there is only one session registered for the task,
     # return that one!
-    
+    if sessions is None or len(sessions) == 0:
+        raise ValueError('Invalid or empty (None) sessions DataFrame passed...')
     if len(sessions) == 1:
         return sessions['ID'].values[0]
         
@@ -563,12 +562,19 @@ def choose_acq_session(task_data, ecr_data, task_settings, sessions):
     ecr_sessions = np.array([])
     task_sessions = np.array([])
     if ecr_span is not None:
-        ecr_sessions = sessions[sessions['Time']>ecr_span[0]]['ID'].values
-        # if there are multiple sessions starting before the first ecr data,
-        # include only the latest session starting before ecr data.
+        # Get any sessions starting before end of ECR data
+        ecr_sessions = sessions[sessions['Time']<ecr_span[1]]['ID'].values
+        
+        # Get any sessions starting before beginning of ECR data
         sessions_before_ecr = sessions[sessions['Time']<ecr_span[0]]['ID'].values
-        if sessions_before_ecr and len(sessions_before_ecr)>1:
+        
+        # if there are multiple sessions starting before the ecr data,
+        # include only the latest of those session as well as all those starting
+        # during the ecr measurements.
+        
+        if len(sessions_before_ecr) > 1:
             ecr_sessions = [sid for sid in ecr_sessions if not sid in sorted(sessions_before_ecr)[:-1]]
+            
     if data_span is not None:
         # get the session ids that actually correspond to measured data
         task_sessions = task_data['SessionID'].unique()
