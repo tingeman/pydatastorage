@@ -636,13 +636,22 @@ class ABEMLS_project():
         if not spreadfile and task_id is not None:
             spreadfile = os.path.basename(self.tasks.SpreadFile[self.tasks.ID==task_id].values[0])
         tree = self.get_spreadfile(spreadfile, path)
-        #pdb.set_trace()
+        
+        spread_has_y = False
+        spread_has_z = False
+        
+        if tree.find('Cable//Electrode//Y'):
+            spread_has_y = True
+        
+        if tree.find('Cable//Electrode//Z'):
+            spread_has_z = True
+        
         if posx is not None:
             xpstring = ".//Electrode[X//text()=' {0:.0f} '".format(posx)
-            if posy is not None:
+            if posy is not None and spread_has_y:
                 xpstring += " and Y//text()=' {0:.0f} '".format(posy)
-            #if posz is not None:
-            #    xpstring += " and Z//text()=' {0:.0f} '".format(posz)
+            if posz is not None and spread_has_z:
+                xpstring += " and Z//text()=' {0:.0f} '".format(posz)
         elif switch_address is not None:
             if switch_number != 1:
                 raise NotImplementedError('Support for more than one switch is not implemented.')
