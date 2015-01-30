@@ -498,7 +498,25 @@ def choose_acq_session(task_data, ecr_data, task_settings, sessions):
         Pandas dataframe corresponding to the sessions table in the abem_ls_project. May be
         filtered to contain only relevant sessions.
     """
-
+    
+    # if there is only one session registered for the task,
+    # return that one!
+    
+    if len(sessions) == 1:
+        return sessions['ID'].values[0]
+        
+    # The following code tries to figure out which session to use, when multiple
+    # sessions are registred for the same task.
+    # This situation may occur mainly (only?) with manual measurements, where
+    # settings have been changed while the task was active, e.g. if parameters
+    # have been changed during the electrode contact test, or if the user
+    # manually changed settings like max or min current, during the measurement
+    # procedure.
+    
+    # We can store only one set of parameters per task, so we will pick
+    # the last one that is registered within or before measurements, assuming 
+    # that most measurements were collected with those settings.
+    
     # 1) Get time span of measurements and time span of ecr data
     # 2) Filter out any sessions after last measurement / ecr data point
     # 3) Do the combined measurements and ecr span more than one session?
@@ -535,7 +553,7 @@ def choose_acq_session(task_data, ecr_data, task_settings, sessions):
     ecr_sessions = np.array([])
     task_sessions = np.array([])
     if ecr_span is not None:
-        ecr_sessions = sessions[sessions['Time']>ecr_span[1]]['ID'].values
+        ecr_sessions = sessions[sessions['Time']>ecr_span[0]]['ID'].values
         # if there are multiple sessions starting before the first ecr data,
         # include only the latest session starting before ecr data.
         sessions_before_ecr = sessions[sessions['Time']<ecr_span[0]]['ID'].values
