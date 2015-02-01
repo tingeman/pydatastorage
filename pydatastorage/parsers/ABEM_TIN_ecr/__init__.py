@@ -186,6 +186,7 @@ class Parser(BaseParser):
         kwgs['SliceID'] = None # Use next available ID
         kwgs['TimeStamp'] = timestamp
         kwgs['ParameterSetID'] = psid
+        kwgs['FileID'] = file_id
         SliceID = self.h5dataset.TimeSlice.add(**kwgs)
         
         for d in ECRdata:

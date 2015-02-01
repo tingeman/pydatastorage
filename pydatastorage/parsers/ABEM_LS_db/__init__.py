@@ -176,7 +176,10 @@ class Parser(BaseParser):
 
             if ls_proj.tasks.nECRdata[ix] > 0 or ls_proj.has_measurements(task_id=task_id):
                 # If data is available, add the task info to datastorage.
-                slice_id = add_task(h5dataset=self.h5dataset, abem_ls_project=ls_proj, task_id=task_id)
+                slice_id = add_task(h5dataset=self.h5dataset, 
+                                    abem_ls_project=ls_proj, 
+                                    task_id=task_id,
+                                    file_id=file_id)
             else:
                 # If neither ECR nor measurements are available, skip the task.
                 continue
@@ -195,7 +198,7 @@ class Parser(BaseParser):
         return True
 
 
-def add_task(h5dataset=None, abem_ls_project=None, task_id=None):
+def add_task(h5dataset=None, abem_ls_project=None, task_id=None, file_id=None):
     """Adds a slice to dataset based on the specified ABEM LS task. Will add relevant information to relevant ParamSet.
     If ECR data is available, ECR relevant parameters will be added.
     If measurements are available, settings relevant to the measurements will be added.
@@ -206,6 +209,8 @@ def add_task(h5dataset=None, abem_ls_project=None, task_id=None):
         The open ABEM Terrameter LS project, from where to get the data
     :param task_id:
         The TaskID of the task to add.
+    :param file_id:
+        The FileID of the file from which the task originates.
 
     :return: integer
         Returns the id of the slice just added.
@@ -260,6 +265,7 @@ def add_task(h5dataset=None, abem_ls_project=None, task_id=None):
     kwgs['SliceID'] = None # Use next available ID
     kwgs['TimeStamp'] = timestamp
     kwgs['ParameterSetID'] = psid
+    kwgs['FileID'] = file_id
     SliceID = h5dataset.TimeSlice.add(**kwgs)
 
     if has_ecr:
