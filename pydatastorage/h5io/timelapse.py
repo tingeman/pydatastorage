@@ -18,7 +18,8 @@ class TimeSliceTable(BaseTimeStampedTable):
     _title = "Defines time slices of the time lapse series. "
     _description = dict(SliceID = Int64Col(pos=0, dflt=0),
                         TimeStamp = Int64Col(pos=1),
-                        ParameterSetID = Int64Col(pos=2, dflt=-1))
+                        ParameterSetID = Int64Col(pos=2, dflt=-1),
+                        FileID = Int64Col(pos=2, dflt=-1))
     _add_returns = 'SliceID'
     
     def add(self, **kwargs):
@@ -51,6 +52,10 @@ class TimeSliceTable(BaseTimeStampedTable):
         ParameterSetID : int (default -1)
             The ID of the ParameterSet describing the time slice measurements.
             Defaults to -1, meaning no parameters for this time slice.
+        
+        FileID : int (default -1)
+            The ID of the file in the DataFile table, from which the slice
+            originated. Defaults to -1, which is no file
             
         Returns
         -------
@@ -89,6 +94,16 @@ class TimeSliceTable(BaseTimeStampedTable):
             err_str = 'ParameterSet with ParameterSetID {0} does not exist.'
             err_str = err_str.format(kwargs['ParameterSetID'])
             raise ValueError(err_str)
+
+        # Check for datafile with FileID
+        if not 'FileID' in kwargs or kwargs['FileID'] is None:
+            kwargs['FileID'] = -1
+        elif (kwargs['FileID'] != -1
+                and not self.exists('FileID', kwargs['FileID'], 
+                                table=self.group.DataFile)):
+            err_str = 'DataFile with FileID {0} does not exist in DataFile table.'
+            err_str = err_str.format(kwargs['FileID'])
+            raise ValueError(err_str)
             
         return super(TimeSliceTable, self).add(**kwargs)
 
@@ -98,6 +113,7 @@ class SliceMeasurementTable(SeriesMeasurementTable):
     _title = 'Holds actual measurements'
     _description = dict(SliceID = Int64Col(pos=8, dflt=0))
     _add_returns = 'MeasureID'
+    _expectedrows = 1000000
     
     def add(self, **kwargs):
         """Add (append) measurement to the dataset.
