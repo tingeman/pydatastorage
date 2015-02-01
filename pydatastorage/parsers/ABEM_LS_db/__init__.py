@@ -463,38 +463,41 @@ def add_measurement_data(h5dataset=None, task_data=None, task_id=None,
             continue
 
         mn_data = mdata[mdata.Channel.isin(MN_channels)]
+        
+        for chan in np.unique(mn_data.Channel):
+            chan_data = mn_data[mn_data.Channel==chan]
+        
+            for _,dat in chan_data.iterrows():    # _ is an index which is not used
+                # -------------------------------------------------------------
+                # Add actual data
+                
+                if dc_only:
+                    if dat.SeqNum > 0:
+                        continue
+                
+                # create the QuadrupoleKey
+                c1 = abem_ls_project.get_electrode_id(dat.APosX, dat.APosY, dat.APosZ, task_id=task_id)
+                c2 = abem_ls_project.get_electrode_id(dat.BPosX, dat.BPosY, dat.BPosZ, task_id=task_id)
+                p1 = abem_ls_project.get_electrode_id(dat.MPosX, dat.MPosY, dat.MPosZ, task_id=task_id)
+                p2 = abem_ls_project.get_electrode_id(dat.NPosX, dat.NPosY, dat.NPosZ, task_id=task_id)
 
-        for _,dat in mn_data.iterrows():    # _ is an index which is not used
-            # -------------------------------------------------------------
-            # Add actual data
-            
-            if dc_only:
-                if dat.SeqNum > 0:
-                    continue
-            
-            # create the QuadrupoleKey
-            c1 = abem_ls_project.get_electrode_id(dat.APosX, dat.APosY, dat.APosZ, task_id=task_id)
-            c2 = abem_ls_project.get_electrode_id(dat.BPosX, dat.BPosY, dat.BPosZ, task_id=task_id)
-            p1 = abem_ls_project.get_electrode_id(dat.MPosX, dat.MPosY, dat.MPosZ, task_id=task_id)
-            p2 = abem_ls_project.get_electrode_id(dat.NPosX, dat.NPosY, dat.NPosZ, task_id=task_id)
+                kwgs = {'A_ID': c1, 'B_ID': c2, 'M_ID': p1, 'N_ID': p2}
+                qkey = h5dataset.Quadrupole._get_quadrupolekey(**kwgs)
 
-            kwgs = {'A_ID': c1, 'B_ID': c2, 'M_ID': p1, 'N_ID': p2}
-            qkey = h5dataset.Quadrupole._get_quadrupolekey(**kwgs)
-
-            timestamp = h5dataset.get_timestamp(dat.Time+tz_string)
-            datatype_name = pyabemls.DATATYPES[dat.DatatypeID]['Name']
-            kwgs = dict()
-            kwgs['MeasureID'] = ds_mid
-            kwgs['TimeStamp'] = timestamp
-            kwgs['DataTypeID'] = h5dataset.get_datatypeid(Name=datatype_name)
-            kwgs['Value'] = dat.DataValue
-            kwgs['Stdev'] = dat.DataSDev
-            kwgs['SeqNum'] = dat.SeqNum
-            kwgs['Masked'] = False
-            kwgs['QuadrupoleKey'] = qkey
-            kwgs['SliceID'] = slice_id
-            mid = h5dataset.Measurement.add(append=True,
-                                            flush=False, **kwgs)
+                timestamp = h5dataset.get_timestamp(dat.Time+tz_string)
+                datatype_name = pyabemls.DATATYPES[dat.DatatypeID]['Name']
+                kwgs = dict()
+                kwgs['MeasureID'] = ds_mid
+                kwgs['TimeStamp'] = timestamp
+                kwgs['DataTypeID'] = h5dataset.get_datatypeid(Name=datatype_name)
+                kwgs['Value'] = dat.DataValue
+                kwgs['Stdev'] = dat.DataSDev
+                kwgs['SeqNum'] = dat.SeqNum
+                kwgs['Masked'] = False
+                kwgs['QuadrupoleKey'] = qkey
+                kwgs['SliceID'] = slice_id
+                mid = h5dataset.Measurement.add(append=True,
+                                                flush=False, **kwgs)
 
             # Handle current
             kwgs['DataTypeID'] = h5dataset.get_datatypeid(Name='I')

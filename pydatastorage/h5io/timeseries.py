@@ -760,6 +760,9 @@ class  ParameterSetWrapper(object):
         #for row in self.ParameterString.node.read_where(condition):
         for row in self.ParameterString.node:
             if row['ParameterSetID'] == ParameterSetID:
+                if pname is not None and row['Name'] != pname:
+                    # only include if it matches the specified name
+                    continue
                 fullrow = row.fetch_all_fields()
                 r = dict(Name = fullrow['Name'],
                          Value = fullrow['Value'])
@@ -767,6 +770,9 @@ class  ParameterSetWrapper(object):
         #for row in self.ParameterValue.node.read_where(condition):
         for row in self.ParameterValue.node:
             if row['ParameterSetID'] == ParameterSetID:
+                if pname is not None and row['Name'] != pname:
+                    # only include if it matches the specified name
+                    continue
                 fullrow = row.fetch_all_fields()
                 r = dict(Name = fullrow['Name'],
                          Value = fullrow['Value'],
