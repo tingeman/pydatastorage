@@ -640,10 +640,10 @@ class ABEMLS_project():
         spread_has_y = False
         spread_has_z = False
         
-        if tree.find('Cable//Electrode//Y'):
+        if tree.find('Cable//Electrode//Y') is not None:
             spread_has_y = True
         
-        if tree.find('Cable//Electrode//Z'):
+        if tree.find('Cable//Electrode//Z') is not None:
             spread_has_z = True
         
         if posx is not None:
@@ -653,9 +653,10 @@ class ABEMLS_project():
             if posz is not None and spread_has_z:
                 xpstring += " and Z//text()=' {0:.0f} '".format(posz)
         elif switch_address is not None:
-            if switch_number != 1:
-                raise NotImplementedError('Support for more than one switch is not implemented.')
             xpstring = ".//Electrode[SwitchAddress//text()=' {0:.0f} '".format(switch_address)
+            if switch_number != 1:
+                xpstring += " and SwitchId//text()=' {0:.0f} '".format(switch_number)
+                #raise NotImplementedError('Support for more than one switch is not implemented.')
 
         xpstring += "]//Id//text()"
 

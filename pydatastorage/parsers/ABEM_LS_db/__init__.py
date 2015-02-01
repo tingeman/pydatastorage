@@ -5,6 +5,7 @@ import numpy as np
 import warnings
 import time
 import pdb
+import ast
 
 from pydatastorage.parsers import BaseParser
 import ERT_data
@@ -169,14 +170,22 @@ class Parser(BaseParser):
 
         # -----------------------------------------------------------------
         # From old script!
-
+        
+        dc_only = kwargs.pop('dc_only', False)
+        if isinstance(dc_only, (unicode, str)):
+            dc_only = ast.literal_eval(dc_only)
+        
         # iterate through tasks in project
         for ix in np.arange(len(ls_proj.tasks)):
             task_id = ls_proj.tasks.ID[ix]
 
             if ls_proj.tasks.nECRdata[ix] > 0 or ls_proj.has_measurements(task_id=task_id):
                 # If data is available, add the task info to datastorage.
-                slice_id = add_task(h5dataset=self.h5dataset, abem_ls_project=ls_proj, task_id=task_id)
+                slice_id = add_task(h5dataset=self.h5dataset, 
+                                    abem_ls_project=ls_proj, 
+                                    task_id=task_id,
+                                    file_id=file_id,
+                                    dc_only=dc_only)
             else:
                 # If neither ECR nor measurements are available, skip the task.
                 continue
@@ -195,7 +204,8 @@ class Parser(BaseParser):
         return True
 
 
-def add_task(h5dataset=None, abem_ls_project=None, task_id=None):
+def add_task(h5dataset=None, abem_ls_project=None, task_id=None, file_id=None,
+             dc_only=False):
     """Adds a slice to dataset based on the specified ABEM LS task. Will add relevant information to relevant ParamSet.
     If ECR data is available, ECR relevant parameters will be added.
     If measurements are available, settings relevant to the measurements will be added.
@@ -206,7 +216,11 @@ def add_task(h5dataset=None, abem_ls_project=None, task_id=None):
         The open ABEM Terrameter LS project, from where to get the data
     :param task_id:
         The TaskID of the task to add.
-
+    :param file_id:
+        The FileID of the file from which the task originates.
+    :param dc_only:
+        Switch to toggle importing only dc resistivity data
+        
     :return: integer
         Returns the id of the slice just added.
     """
@@ -260,6 +274,7 @@ def add_task(h5dataset=None, abem_ls_project=None, task_id=None):
     kwgs['SliceID'] = None # Use next available ID
     kwgs['TimeStamp'] = timestamp
     kwgs['ParameterSetID'] = psid
+    kwgs['FileID'] = file_id
     SliceID = h5dataset.TimeSlice.add(**kwgs)
 
     if has_ecr:
@@ -271,8 +286,12 @@ def add_task(h5dataset=None, abem_ls_project=None, task_id=None):
                      abem_ls_project=abem_ls_project, ecr_type=ecr_type)
 
     if has_measurements:
+        print "   - adding {0} data points.".format(np.sum(task.DatatypeID==2)),
+        print " Timing info: ",        
         add_quadrupole_data(h5dataset, task_id=task_id, abem_ls_project=abem_ls_project)
-        add_measurement_data(h5dataset, task, task_id=task_id, slice_id=SliceID, abem_ls_project=abem_ls_project)
+        add_measurement_data(h5dataset, task, task_id=task_id, slice_id=SliceID, 
+                             abem_ls_project=abem_ls_project,
+                             dc_only=dc_only)
 
 
 
@@ -293,7 +312,9 @@ def add_ecr_data(h5dataset=None, ecr_data=None, slice_id=None, task_id=None,
     """
 
     for _,row in ecr_data.iterrows():      # _ is an index which is not used
-        eid = abem_ls_project.get_electrode_id(switch_address=row['SwitchAddress'], task_id=task_id)
+        eid = abem_ls_project.get_electrode_id(switch_address=row['SwitchAddress'],
+                                               switch_number=row['SwitchNumber'],
+                                               task_id=task_id)
 
         # Handle Resistance
         timestamp = h5dataset.get_timestamp(row['Time']+tz_string)
@@ -353,7 +374,7 @@ def add_quadrupole_data(h5dataset=None, task_id=None, abem_ls_project=None):
     # Prepare for loop
     next_qid = h5dataset.Quadrupole.get_next_id('QuadrupoleID')
     dp_abmn = abem_ls_project.get_quadrupoles(task_id=task_id)
-
+    
     for _,e in dp_abmn.iterrows():     # _ is an index which is not used
         c1 = abem_ls_project.get_electrode_id(e.APosX, e.APosY, e.APosZ, task_id=task_id)
         c2 = abem_ls_project.get_electrode_id(e.BPosX, e.BPosY, e.BPosZ, task_id=task_id)
@@ -386,7 +407,8 @@ def add_quadrupole_data(h5dataset=None, task_id=None, abem_ls_project=None):
 
 
 def add_measurement_data(h5dataset=None, task_data=None, task_id=None,
-                         slice_id=None, abem_ls_project=None):
+                         slice_id=None, abem_ls_project=None,
+                         dc_only=False):
     """Adds measurement data to the datastorage for the specified slice.
 
     :param h5dataset: datastorage.h5io.ert_timelapse.ERTTimeLapseDataSet instance
@@ -445,7 +467,11 @@ def add_measurement_data(h5dataset=None, task_data=None, task_id=None,
         for _,dat in mn_data.iterrows():    # _ is an index which is not used
             # -------------------------------------------------------------
             # Add actual data
-
+            
+            if dc_only:
+                if dat.SeqNum > 0:
+                    continue
+            
             # create the QuadrupoleKey
             c1 = abem_ls_project.get_electrode_id(dat.APosX, dat.APosY, dat.APosZ, task_id=task_id)
             c2 = abem_ls_project.get_electrode_id(dat.BPosX, dat.BPosY, dat.BPosZ, task_id=task_id)
