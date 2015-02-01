@@ -120,6 +120,7 @@ class SeriesMeasurementTable(BaseMeasurementTable):
     _title = 'Holds actual measurements'
     _description = dict(SensorID = Int32Col(pos=7, dflt=-1))
     _add_returns = 'MeasureID'
+    _expectedrows = 1000000
     
     def add(self, **kwargs):
         """Add (append) measurement to the dataset.

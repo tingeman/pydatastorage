@@ -245,6 +245,7 @@ class ERTSliceMeasurementTable(BaseMeasurementTable):
     _description = dict(QuadrupoleID = Int32Col(pos=7, dflt=0),
                         SliceID = Int64Col(pos=8, dflt=0))
     _add_returns = 'MeasureID'
+    _expectedrows = 1000000
     #_indices = ['MeasureID']  # Not possible to index UInt64Col!
     
     def add(self, **kwargs):

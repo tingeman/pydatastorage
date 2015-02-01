@@ -301,6 +301,7 @@ class Parser(BaseParser):
             kwgs['SliceID'] = None # Use next available ID
             kwgs['TimeStamp'] = timestamp
             kwgs['ParameterSetID'] = psid
+            kwgs['FileID'] = file_id
             sid = self.h5dataset.TimeSlice.add(**kwgs)
             
             print "   - adding {0} data points.".format(len(ohm_file.data[snum])),

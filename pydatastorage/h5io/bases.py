@@ -29,6 +29,7 @@ class BaseTable(object):
     _indices = [] # List of names of columns that should have indices!
     _complevel = 6 # Default compression level for tables
     _complib = 'zlib' # Default compression library for tables
+    _expectedrows = 10000 # Default number of expected rows in final table
     
     # METHODS  ----------------------------------------------------------------
     def __init__(self, group=None, parent=None):
@@ -115,10 +116,12 @@ class BaseTable(object):
                                  complib=self._complib)
                                  
         # create the table
+        #print "##### expected_rows: {0} #####".format(self._expectedrows)
         self.node = self.group._v_file.createTable(self.group, self._name, 
                                                    self._description, 
                                                    self._title,
-                                                   filters=filters)
+                                                   filters=filters,
+                                                   expectedrows=self._expectedrows)
         
         # add fixture date if available
         if hasattr(self,'_fixture') and self._fixture:

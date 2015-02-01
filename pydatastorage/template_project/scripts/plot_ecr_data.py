@@ -242,24 +242,39 @@ def period2lim(start=None, end=None, years=0, months=0, weeks=0, is_date=False, 
     
     if start is None:
         end = ensure_datetime(end, is_date=is_date, tzinfo=tzinfo)
-        while end.month-months<1:
-            years -= 1
-            months += 12
-        while end.month-months>12:
+        if months > 12:
+            years += months%12
+            months = np.remainder(months,12)
+        if end.month-months<1:
             years += 1
-            months -= 12
+            months = -(12 - months)
+        
+#        while end.month-months<1:
+#            years -= 1
+#            months += end.month - months + 12
+#        while end.month-months>12:
+#            years += 1
+#            months -= 12
         
         start = end.replace(year=end.year-years, 
                             month=end.month-months) - delta
 
     elif end is None:
         start = ensure_datetime(start, is_date=is_date, tzinfo=tzinfo)
-        while start.month+months<1:
-            years -= 1
-            months += 12
-        while start.month+months>12:
+        
+        if months > 12:
+            years += months%12
+            months = np.remainder(months,12)
+        if start.month+months>12:
             years += 1
-            months -= 12
+            months = start.month+months-12
+        
+#        while start.month+months<1:
+#            years -= 1
+#            months += 12
+#        while start.month+months>12:
+#            years += 1
+#            months -= 12
             
         end = start.replace(year=start.year+years, 
                             month=start.month+months) + delta
@@ -481,8 +496,3 @@ if __name__ == '__main__':
         args.append('-h') # call help if no arguments
         
     main(*args)    
-        
-        
-
-
-
