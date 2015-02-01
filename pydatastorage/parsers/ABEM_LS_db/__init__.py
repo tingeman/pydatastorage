@@ -293,7 +293,9 @@ def add_ecr_data(h5dataset=None, ecr_data=None, slice_id=None, task_id=None,
     """
 
     for _,row in ecr_data.iterrows():      # _ is an index which is not used
-        eid = abem_ls_project.get_electrode_id(switch_address=row['SwitchAddress'], task_id=task_id)
+        eid = abem_ls_project.get_electrode_id(switch_address=row['SwitchAddress'],
+                                               switch_number=row['SwitchNumber'],
+                                               task_id=task_id)
 
         # Handle Resistance
         timestamp = h5dataset.get_timestamp(row['Time']+tz_string)
@@ -353,7 +355,7 @@ def add_quadrupole_data(h5dataset=None, task_id=None, abem_ls_project=None):
     # Prepare for loop
     next_qid = h5dataset.Quadrupole.get_next_id('QuadrupoleID')
     dp_abmn = abem_ls_project.get_quadrupoles(task_id=task_id)
-
+    
     for _,e in dp_abmn.iterrows():     # _ is an index which is not used
         c1 = abem_ls_project.get_electrode_id(e.APosX, e.APosY, e.APosZ, task_id=task_id)
         c2 = abem_ls_project.get_electrode_id(e.BPosX, e.BPosY, e.BPosZ, task_id=task_id)
