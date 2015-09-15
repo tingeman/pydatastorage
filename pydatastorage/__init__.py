@@ -70,7 +70,7 @@ def run_auto_process(deffile=None):
             deffiles = [os.path.join(config.SETTINGS.paths.xmldefdir, f) for f in deffile]
         except:
             pass
-        
+  
     for fname in deffiles:
         print fname
         # read xml file

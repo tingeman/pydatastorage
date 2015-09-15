@@ -493,6 +493,8 @@ class OHM_file(ERTdata):
             f = file
             
         try:
+            STATUS = "Reading header"
+            
             # skip first line, which is blank
             s = f.readline()
 
@@ -532,6 +534,7 @@ class OHM_file(ERTdata):
 
                 
             for pid in xrange(self.n_protocols):
+                STATUS = "Reading protocol info"
                 # Parse ORG-filename:
                 l, c = split_comments(f.readline(), '{')
                 self.ORG_filename.append(l.strip())
@@ -581,6 +584,7 @@ class OHM_file(ERTdata):
                 # loop over remaining lines in file
                 ix = 1
                 while ix <= self.n_data[pid]:
+                    STATUS = "Reading header"
                     line = f.readline()
                     if not line: break
                     s = line.strip().split()
@@ -607,6 +611,11 @@ class OHM_file(ERTdata):
             self.end_time.pop(0) # Remove the first end_time to align times
                                  # correctly.
             
+        except:
+            # We encountered a problem parsing the file... exit nicely.
+            # Problems typically occur if the instrument/software hangs
+            # so that the file is not completely written.
+            pass
         finally:
             f.close()
         
