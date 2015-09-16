@@ -740,7 +740,7 @@ class OHM_file(ERTdata):
         if sequence is None:
             sequence = range(len(self.data))
         
-        if len(sequence) = 0:
+        if len(sequence) == 0:
             return
         
         # Make list of unique electrode positions from .ohm file sequence
