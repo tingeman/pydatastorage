@@ -740,6 +740,9 @@ class OHM_file(ERTdata):
         if sequence is None:
             sequence = range(len(self.data))
         
+        if len(sequence) = 0:
+            return
+        
         # Make list of unique electrode positions from .ohm file sequence
         sn = 0
         elec = np.concatenate((self.data[sn]['C1'], self.data[sn]['C2'],
