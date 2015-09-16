@@ -657,7 +657,7 @@ class OHM_file(ERTdata):
         try:
             xml_list = xmlfile.readlines()
         except:
-            if os.exists(xmlfile):
+            if os.path.exists(xmlfile):
                 with open(xmlfile, 'r') as f:
                     xml_list = f.readlines()
             else:
