@@ -229,7 +229,13 @@ class Parser(BaseParser):
                                           eZfile=self.eZ_file,
                                           SRID=self.SRID,
                                           config_path=self.config_path)
-
+        if ohm_file.status == 'incomplete':
+            # The file did not parse correctly, write to screen and
+            # return without success.
+            print 'Parsing of the data set was incomplete!'
+            print 'Aborting file {0}'.format(relative_file)
+            return False
+                                          
         # Correct for a few cases where both protocols were collected
         # as one.
         

@@ -265,6 +265,8 @@ class OHM_file(ERTdata):
                  config_path=None, 
                  SRID='EPSG:4400'):
         
+        self.status = 'empty'
+        
         if isinstance(file, (str, unicode)):
             filename = file
         else:
@@ -318,13 +320,23 @@ class OHM_file(ERTdata):
         self.adr_file = []
         
         # read the OHM file data
-        self.read_ohm_file(file)
+        try:
+            self.read_ohm_file(file)
+            self.status = 'ok'
+        except IOError:
+            self.status = 'incomplete'
         
         # read the accompanying log file
         if log_file is None:
             log_file = os.path.join(fpath,bname+'.log')
         
-        self.read_ohm_log_file(log_file)
+        try:
+            self.read_ohm_log_file(log_file)
+            if not self.status == 'incomplete': 
+                self.status = 'ok'
+        except IOError:
+            self.log = config.AttrDict()
+            self.status = 'incomplete'
 
         # The OHM file may contain data from several configurations...
         if len(self.ORG_filename) > 1:
@@ -352,16 +364,13 @@ class OHM_file(ERTdata):
             self.org_file.append(org_file)
             self.adr_file.append(adr_file)
 
-        
-        #pdb.set_trace()
-            
-
         # This method adds electrode X locations in profile coordinates
         # to the self.electrodes array.
         self.update_electrodes()
 
         self.name = '+'.join(self.protocol_name)
-
+        
+        
     def get_parameters(self, param_list=None):
         """Return the settings of the instrument/eric setup as stored in the
         accompanying .log file.
@@ -648,8 +657,12 @@ class OHM_file(ERTdata):
         try:
             xml_list = xmlfile.readlines()
         except:
-            with open(xmlfile, 'r') as f:
-                xml_list = f.readlines()
+            if os.exists(xmlfile):
+                with open(xmlfile, 'r') as f:
+                    xml_list = f.readlines()
+            else:
+                # The xml file does not exist
+                raise IOError('The log-file does not exist')
 
         for ix in xrange(len(xml_list)):
             # Remove any bad_characters
