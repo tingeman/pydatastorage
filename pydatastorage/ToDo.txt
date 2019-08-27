@@ -1,7 +1,51 @@
 ToDo list
 ---------
 
-- Testing commit from galaxy tab!
+- Remove dependency on Matplotlib (dates functions)
+
+- mention dependencies somewhere:
+	- pytables, lxml, matplotlib
+
+- Add default values for arguments such as comment-char in the text files parser
+
+- Ensure no duplicates when adding new data to datastore:
+  (should be implemented in parser class)
+    - Read and parse the entire data file in the parser
+    - Produce pandas DataFrame(s) identical to the table(s) data are to be added to
+    - Find the earliest time stamp in the data to be added
+    - Read from datastore all rows with timestamp equal or larger than the one found above
+    - compare rows of these two tables, and remove the duplicates
+    - add any rows that were not duplicates.
+
+- Include in datastore backend a possibility to bulk-add a dataframe of the correct structure
+    - Could be dataframe, list of dicts or any other reasonable format
+    - add to bases.BaseTable
+    - possibly override in timeseries.BaseMeasurementTable (in order to populate MeasureID and
+        check timestamp)
+    - NB override may not be necessary, if bases.BaseTable implementation iterates over rows
+         and uses the add-method for each row. It would then call add-method of the appropriate
+         child class, which already handles all the necessary checks!
+    
+- Include in datastore backend a method to retrieve all table column names/types 
+    in format that allows easy pandas dataframe creation....
+    NB already possible:
+    datafile = h5io.DataStore(datfile)
+    datafile.DataSets.GroundTemperature.Measurement._description.keys()
+
+
+- Ensure GIT repository is up to date!
+
+- pytables api has changed... openFile -> open_file 
+  Update of codebase has HIGH Priority!
+
+- TimeSeries SensorEntityTable should have SensorName column as well as SensorType.
+    What happens with compatibility of 'old' files, when a new column is added
+    in the _descriptions property of the DataSet class (here TimeSeries).
+    Right now, there doesn't seem to be a check of the consistency between class definitions
+    and file structure upon file open...
+    This check should be implemented and raise an exception, or automatically update
+    the file (copy data to table with new structure, delete old table, rename new table
+    to the original table name).
 
 - Add django app to handle signing up for e-mails (low priority)
 

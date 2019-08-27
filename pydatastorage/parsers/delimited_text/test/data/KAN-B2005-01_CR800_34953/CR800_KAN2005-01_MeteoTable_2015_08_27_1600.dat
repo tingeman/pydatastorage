@@ -1,0 +1,5 @@
+"TOA5","CR800_KAN2005-01","CR800","34953","CR800.Std.28.01","CPU:KAN-B2005-01_V1.CR8","56446","MeteoTable"
+"TIMESTAMP","RECORD","BattV","T_Panel","T_Air","RH","T_TC(1)","T_TC(2)","T_TC(3)","T_TC(4)","T_TC(5)","T_TC(6)","T_TC(7)","T_TC(8)","T_TC(9)","T_TC(10)","T_TC(11)","T_TC(12)","T_TC(13)","T_TC(14)","T_MUX"
+"TS","RN","Volts","Deg C","Deg C","%","Deg C","Deg C","Deg C","Deg C","Deg C","Deg C","Deg C","Deg C","Deg C","Deg C","Deg C","Deg C","Deg C","Deg C","Deg C"
+"","","Smp","Smp","Smp","Smp","Smp","Smp","Smp","Smp","Smp","Smp","Smp","Smp","Smp","Smp","Smp","Smp","Smp","Smp","Smp"
+"2015-08-27 16:00:00",23,13.15,13.52,13.25,27.771,15.53,14.58,13.29,8.89,9.96,6.479,5.595,2.77,-0.163,-0.937,-1.316,-1.411,-1.342,-1.067,13.27

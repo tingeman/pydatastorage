@@ -65,10 +65,12 @@ def get_parser(parser_name, parser_paths=[]):
 
 class BaseParser(object):
     name = "BaseParser"
-    def __init__(self, file_pattern_list=[], data_path='', h5dataset=None, SETTINGS=None):
+    def __init__(self, file_pattern_list=[], data_path='', h5datastore=None, h5dataset=None, SETTINGS=None):
         self.file_pattern_list = file_pattern_list
         self.data_path = config.expand_path(data_path, SETTINGS.paths)
+        self.h5datastore = h5datastore
         self.h5dataset = h5dataset
+        self.h5file = h5dataset.h5file
         
         self.file_list = []
         for f in file_pattern_list:
@@ -77,6 +79,7 @@ class BaseParser(object):
         
         self.timeepoch = dateutil.parser.parse(h5dataset.group._v_attrs['timeepoch'])
         self.timeunit = h5dataset.group._v_attrs['timeunit']
+        self.is_tz_aware = bool(self.timeepoch.tzinfo)
     
     def parse(self, **kwargs):
         """parser method which is called when invoking parser."""

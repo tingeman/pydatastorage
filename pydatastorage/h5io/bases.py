@@ -21,7 +21,7 @@ class BaseTable(object):
     
     # CLASS VARIABLES  --------------------------------------------------------
     _name = ''  # Name of the table in the h5file. Override in subclasses.
-#    _type = None
+    #_type = None
     _title = ''  # Title of the table in the h5file. Override in subclasses.
     _description = dict()  # Column specification. Override in subclasses.
     _add_returns = None  # Name of parameter returned after adding a row.
@@ -117,7 +117,7 @@ class BaseTable(object):
                                  
         # create the table
         #print "##### expected_rows: {0} #####".format(self._expectedrows)
-        self.node = self.group._v_file.createTable(self.group, self._name, 
+        self.node = self.group._v_file.create_table(self.group, self._name,
                                                    self._description, 
                                                    self._title,
                                                    filters=filters,
@@ -243,14 +243,14 @@ class BaseTable(object):
         # perform the lookup
         if table is None:
             try:
-                ix = self.node.getWhereList(condition)
+                ix = self.node.get_where_list(condition)
             except NotImplementedError:
                 # if this is Int64Col or other column type not supported in
                 # conditions, do it in pure python
                 return value in self.node.col(key)
         else:
             try:
-                ix = table.getWhereList(condition)
+                ix = table.get_where_list(condition)
             except NotImplementedError:
                 # if this is Int64Col or other column type not supported in
                 # conditions, do it in pure python
@@ -427,7 +427,7 @@ class BaseGroup(object):
         # if it does not exist.
         if path and self.h5file and not group:
             if path in self.h5file:
-                self.group = self.h5file.getNode(path)
+                self.group = self.h5file.get_node(path)
             else:
                 self.create()
         
@@ -491,7 +491,7 @@ class BaseGroup(object):
         """
         
         if self.group and self._name:
-            self.group = self.h5file.createGroup(self.group, self._name, 
+            self.group = self.h5file.create_group(self.group, self._name,
                                                  self._title)
         elif self.path:
             if self.path in self.h5file:
@@ -499,7 +499,7 @@ class BaseGroup(object):
             
             path_to_parent, group_name = os.path.split(self.path)
             
-            self.group = self.h5file.createGroup(path_to_parent, group_name, 
+            self.group = self.h5file.create_group(path_to_parent, group_name,
                                                  self.title)
         
         
@@ -531,7 +531,7 @@ class BaseDataSetMetaClass(type):
         DataSetRegistry[newclass.__name__] = newclass
         # Return the new class object
         return newclass
-
+        
         
 class BaseDataSet(object):
     """Defines and creates/opens a TimeSeriesDataSet."""
@@ -546,7 +546,7 @@ class BaseDataSet(object):
                                 h=3600.,
                                 d=86400.)
 
-    def __init__(self, h5file=None, group=None, name="", path="", title="", parent=None, timeepoch=None, timeunit=None, SRID=None):
+    def __init__(self, h5file=None, group=None, name="", path="", title="", parent=None, timeepoch=             None, timeunit=None, SRID=None):
         """Create or open a DataSet.
 
         Parameters
@@ -638,7 +638,7 @@ class BaseDataSet(object):
         
         if path and self.h5file and not group:
             if path in self.h5file:
-                self.group = self.h5file.getNode(path)
+                self.group = self.h5file.get_node(path)
             else:
                 self.create()
         
@@ -690,7 +690,7 @@ class BaseDataSet(object):
         """
         
         if self.group and self.name:
-            self.group = self.h5file.createGroup(self.group, self.name, 
+            self.group = self.h5file.create_group(self.group, self.name,
                                                  self.title)
         elif self.path:
             if self.path in self.h5file:
@@ -698,7 +698,7 @@ class BaseDataSet(object):
             
             path_to_parent, group_name = os.path.split(self.path)
             
-            self.group = self.h5file.createGroup(path_to_parent, group_name, 
+            self.group = self.h5file.create_group(path_to_parent, group_name,
                                                  self.title)
         
         self.group._v_attrs.type = self._type
@@ -854,3 +854,4 @@ class BaseDataSet(object):
             The DataTypeID of the row returned by the lookup operation.
         """
         return datastore._get_datatypeid(self.h5file, **kwargs)
+

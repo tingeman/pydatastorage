@@ -182,7 +182,7 @@ class QuadrupoleEntityTable(BaseTable):
         """Return the QuadrupoleID of quadrupole with QuadrupoleKey. Return
         None if it does not exist.
         """
-        ix = self.node.getWhereList('QuadrupoleKey == "{0}"'.format(
+        ix = self.node.get_where_list('QuadrupoleKey == "{0}"'.format(
                                     kwargs['QuadrupoleKey']))
         if len(ix) > 0:
             return self.node[ix[0]]['QuadrupoleID']

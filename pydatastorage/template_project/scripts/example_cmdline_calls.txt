@@ -1,0 +1,2 @@
+python dstore.py plot_ecr_data -d ".\h5_files\ILU-ERT-01.h5" -o "D:\find_artek_media\stations\ILU-ERT-01"
+python dstore.py status_email -d "./h5_files/ILU-ERT-01.h5" -r tin@byg.dtu.dk
