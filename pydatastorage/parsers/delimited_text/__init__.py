@@ -549,7 +549,6 @@ class Parser(BaseParser):
         
         SensorName = kwargs.pop('SensorName', None)
         try:
-            pdb.set_trace()
             SensorName = convert_string_list(SensorName)
             SensorName = strip_quotes(SensorName)
         except:
