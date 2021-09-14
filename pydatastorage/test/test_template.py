@@ -60,9 +60,9 @@ def module_path():
     """Return the path of the current module (filename is stripped away)"""
     def ensure_unicode(s):
         """ensure that string is unicode"""
-        if not isinstance(s, unicode):
+        if not isinstance(s, str):
             encoding = sys.getfilesystemencoding()
-            s = unicode(s, encoding)
+            s = str(s, encoding)
         return s
             
     def we_are_frozen():

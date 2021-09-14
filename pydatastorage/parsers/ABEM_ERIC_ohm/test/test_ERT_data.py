@@ -65,9 +65,9 @@ def module_path():
     """Return the path of the current module (filename is stripped away)"""
     def ensure_unicode(s):
         """ensure that string is unicode"""
-        if not isinstance(s, unicode):
+        if not isinstance(s, str):
             encoding = sys.getfilesystemencoding()
-            s = unicode(s, encoding)
+            s = str(s, encoding)
         return s
             
     def we_are_frozen():
@@ -116,40 +116,40 @@ class ERTdataTestCase(unittest.TestCase):
     def test_empty_instance(self):
         """What is tested here?"""
         
-        print "in test_empty_instance"
+        print("in test_empty_instance")
         ert = ERT_data.ERTdata()
         self.assertIsInstance(ert, ERT_data.ERTdata)
-        self.assertEquals(len(ert.electrodes), 0) # we have no electrodes
+        self.assertEqual(len(ert.electrodes), 0) # we have no electrodes
         
         # add eWP data
         ert.read_eWP(self.eWPfile)
-        self.assertEquals(len(ert.electrodes), 64) # now we have 64 electrodes
+        self.assertEqual(len(ert.electrodes), 64) # now we have 64 electrodes
         
-        self.assertEquals(ert.electrodes['UTMX'].count(), 64)
-        self.assertEquals(ert.electrodes['UTMY'].count(), 64)
-        self.assertEquals(ert.electrodes['X'].count(), 0)
-        self.assertEquals(ert.electrodes['Y'].count(), 0)
-        self.assertEquals(ert.electrodes['Z'].count(), 0)
+        self.assertEqual(ert.electrodes['UTMX'].count(), 64)
+        self.assertEqual(ert.electrodes['UTMY'].count(), 64)
+        self.assertEqual(ert.electrodes['X'].count(), 0)
+        self.assertEqual(ert.electrodes['Y'].count(), 0)
+        self.assertEqual(ert.electrodes['Z'].count(), 0)
         
         # add eWP data
         ert.read_eZ(self.eZfile)
         
-        self.assertEquals(ert.electrodes['X'].count(), 0)
-        self.assertEquals(ert.electrodes['Y'].count(), 0)
-        self.assertEquals(ert.electrodes['Z'].count(), 64)
+        self.assertEqual(ert.electrodes['X'].count(), 0)
+        self.assertEqual(ert.electrodes['Y'].count(), 0)
+        self.assertEqual(ert.electrodes['Z'].count(), 64)
     
     def test_ewp_ez_instance(self):
-        print "in test_ewp_ez_instance"
+        print("in test_ewp_ez_instance")
         ert = ERT_data.ERTdata(eWPfile=self.eWPfile,
                                eZfile=self.eZfile)
         self.assertIsInstance(ert, ERT_data.ERTdata)
-        self.assertEquals(len(ert.electrodes), 64) # we have no electrodes
+        self.assertEqual(len(ert.electrodes), 64) # we have no electrodes
         
-        self.assertEquals(ert.electrodes['UTMX'].count(), 64)
-        self.assertEquals(ert.electrodes['UTMY'].count(), 64)
-        self.assertEquals(ert.electrodes['X'].count(), 0)
-        self.assertEquals(ert.electrodes['Y'].count(), 0)
-        self.assertEquals(ert.electrodes['Z'].count(), 64)
+        self.assertEqual(ert.electrodes['UTMX'].count(), 64)
+        self.assertEqual(ert.electrodes['UTMY'].count(), 64)
+        self.assertEqual(ert.electrodes['X'].count(), 0)
+        self.assertEqual(ert.electrodes['Y'].count(), 0)
+        self.assertEqual(ert.electrodes['Z'].count(), 64)
 
 class OHMfileTestCase(unittest.TestCase):
     """Tests for ERT_data.OHM_file"""
@@ -163,7 +163,7 @@ class OHMfileTestCase(unittest.TestCase):
         pass
     
     def test_OHMfile_instance(self):
-        print "in test_OHMfile_instance"
+        print("in test_OHMfile_instance")
         ohm = ERT_data.OHM_file(self.ohmfile, 
                                 eWPfile=self.eWPfile, 
                                 eZfile=self.eZfile)
@@ -182,7 +182,7 @@ class OHMfileMultiConfigTestCase(unittest.TestCase):
         pass
     
     def test_multiconfig_instance(self):
-        print "in test_multiconfig_instance"
+        print("in test_multiconfig_instance")
         
         ohm = ERT_data.OHM_file(self.ohmfile, 
                                 eWPfile=self.eWPfile, 
@@ -194,7 +194,7 @@ class OHMfileMultiConfigTestCase(unittest.TestCase):
         i=0
         for e in ohm.iter_electrodes():
             i += 1
-        self.assertEquals(i, 64)
+        self.assertEqual(i, 64)
         
         # Test iteration of data
         
@@ -202,36 +202,36 @@ class OHMfileMultiConfigTestCase(unittest.TestCase):
         i=0
         for d in ohm.iter_data(sequence=None):
             i += 1
-        self.assertEquals(i, 1625)
+        self.assertEqual(i, 1625)
         
         # Iterate over specified list of sequence indices (= all data)
         i=0
         for d in ohm.iter_data(sequence=[0, 1]):
             i += 1
-        self.assertEquals(i, 1625)
+        self.assertEqual(i, 1625)
         
         # Iterate over only data in first sequence
         i=0
         for d in ohm.iter_data(sequence=0):
             i += 1
-        self.assertEquals(i, 233)
+        self.assertEqual(i, 233)
         
         # Iterate over only data in second sequence
         i=0
         for d in ohm.iter_data(sequence=1):
             i += 1
-        self.assertEquals(i, 1392)
+        self.assertEqual(i, 1392)
         
         # Get all instrument settings
         cfg = ohm.get_parameters()
-        self.assertEquals(len(cfg), 14) # right number of parameters returned
+        self.assertEqual(len(cfg), 14) # right number of parameters returned
         
         # Get specific setting 'InstrumentSN'
         cfg2 = ohm.get_parameters(['InstrumentSN'])
-        self.assertEquals(cfg2['InstrumentSN'], '2013373')
+        self.assertEqual(cfg2['InstrumentSN'], '2013373')
 
     def test_read_ohm_data(self):
-        print "in test_read_ohm_data"
+        print("in test_read_ohm_data")
         
         # read data from normal .ohm file
         ohm = ERT_data.read_ohm_data(self.ohmfile, 
@@ -241,11 +241,11 @@ class OHMfileMultiConfigTestCase(unittest.TestCase):
 
         self.assertIsInstance(ohm, ERT_data.OHM_file)
         # Check number of electrodes
-        self.assertEquals(len(ohm.electrodes), 64)
+        self.assertEqual(len(ohm.electrodes), 64)
         
         # Get all instrument settings
         cfg = ohm.get_parameters()
-        self.assertEquals(len(cfg), 14) # right number of parameters returned
+        self.assertEqual(len(cfg), 14) # right number of parameters returned
                                      
         # Read data from zipped file
         filename = 'Gr64_140404123930.OHM'
@@ -258,14 +258,14 @@ class OHMfileMultiConfigTestCase(unittest.TestCase):
 
         self.assertIsInstance(ohm, ERT_data.OHM_file)
         # Check number of electrodes
-        self.assertEquals(len(ohm.electrodes), 64)
+        self.assertEqual(len(ohm.electrodes), 64)
         
         # Get all instrument settings
         cfg = ohm.get_parameters()
-        self.assertEquals(len(cfg), 14) # right number of parameters returned
+        self.assertEqual(len(cfg), 14) # right number of parameters returned
         
     def test_read_all_in_zip(self):
-        print "in test_read_all_in_zip"
+        print("in test_read_all_in_zip")
         
         # Read all data from zipped file
         ohm_list = ERT_data.read_all_in_zip(zip_file=self.zipfile,
@@ -274,15 +274,15 @@ class OHMfileMultiConfigTestCase(unittest.TestCase):
                                             config_path=config_path)
 
         self.assertIsInstance(ohm_list, list) # It should be a list...
-        self.assertEquals(len(ohm_list), 2) # ... of length 2
+        self.assertEqual(len(ohm_list), 2) # ... of length 2
         
         for ohm in ohm_list:
             # Check number of electrodes
-            self.assertEquals(len(ohm.electrodes), 64)
+            self.assertEqual(len(ohm.electrodes), 64)
             
             # Get all instrument settings
             cfg = ohm.get_parameters()
-            self.assertEquals(len(cfg), 14) # right number of parameters returned
+            self.assertEqual(len(cfg), 14) # right number of parameters returned
 
             
 class SplitOHMfileTestCase(unittest.TestCase):
@@ -297,7 +297,7 @@ class SplitOHMfileTestCase(unittest.TestCase):
         pass
     
     def test_split_ohm_data(self):
-        print "in test_split_ohm_data"
+        print("in test_split_ohm_data")
         
         # Read the ohm file
         ohmfile = ERT_data.read_ohm_data(self.ohmfile,
@@ -306,20 +306,20 @@ class SplitOHMfileTestCase(unittest.TestCase):
                                           config_path=config_path)
 
         self.assertIsInstance(ohmfile.data, list) # It should be a list...
-        self.assertEquals(len(ohmfile.data), 1) # ... of length 1
+        self.assertEqual(len(ohmfile.data), 1) # ... of length 1
         
         ohmfile.split(233, ['Sc64_9', 'Gr64_9'])
         
         self.assertIsInstance(ohmfile.data, list) # It should be a list...
-        self.assertEquals(len(ohmfile.data), 2) # ... of length 2
-        self.assertEquals(len(ohmfile.protocol_name), 2) # ... of length 2
-        self.assertEquals(ohmfile.protocol_name[0], 'Sc64_9')
-        self.assertEquals(len(ohmfile.data[0]), 233)
-        self.assertEquals(len(ohmfile.protocol_type), 2) # ... of length 2
-        self.assertEquals(len(ohmfile.data[1]), 1392)
+        self.assertEqual(len(ohmfile.data), 2) # ... of length 2
+        self.assertEqual(len(ohmfile.protocol_name), 2) # ... of length 2
+        self.assertEqual(ohmfile.protocol_name[0], 'Sc64_9')
+        self.assertEqual(len(ohmfile.data[0]), 233)
+        self.assertEqual(len(ohmfile.protocol_type), 2) # ... of length 2
+        self.assertEqual(len(ohmfile.data[1]), 1392)
         
-        self.assertEquals(len(ohmfile.start_time), 2) # ... of length 2
-        self.assertEquals(len(ohmfile.end_time), 2) # ... of length 2
+        self.assertEqual(len(ohmfile.start_time), 2) # ... of length 2
+        self.assertEqual(len(ohmfile.end_time), 2) # ... of length 2
         
         
 # -----------------------------------------------------------------------------

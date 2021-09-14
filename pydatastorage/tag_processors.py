@@ -2,9 +2,9 @@
 from lxml import etree
 
 import pdb
-import config
-import h5io
-import parsers
+from . import config
+from . import h5io
+from . import parsers
 
 class BaseTagProcessor(object):
     def __init__(self, element, h5datastore=None, group=None, processchildren=True, **kwargs):
@@ -32,7 +32,7 @@ class BaseTagProcessor(object):
                                             SETTINGS=SETTINGS,
                                             **kwargs)
                 else:
-                    print 'Unknown tag <{0}> encountered, nothing done'.format(c.tag)
+                    print('Unknown tag <{0}> encountered, nothing done'.format(c.tag))
                 
     def testtag(self, element, **kwargs):
         """Do something with the present tag."""
@@ -69,7 +69,7 @@ class DataStorageTagProcessor(BaseTagProcessor):
     def station(self, element, **kwargs):
         # Here we should handle writing station info to file, if it is not
         # already present
-        print "Processing <station> tag ... not doing anything yet!"
+        print("Processing <station> tag ... not doing anything yet!")
         pass
     
     
@@ -132,7 +132,7 @@ class BaseDataSetTagProcessor(BaseTagProcessor):
     def instrument(self, element, **kwargs):
         # Here we should handle writing instrument info to file, if it is not
         # already present
-        print "Processing <instrument> tag ... not doing anything yet!"
+        print("Processing <instrument> tag ... not doing anything yet!")
         pass
 
 
@@ -265,7 +265,7 @@ class ParserTagProcessor(BaseTagProcessor):
         if ('parserdir' not in kwargs['SETTINGS'].paths or 
                         not kwargs['SETTINGS'].paths.parserdir):
             lookin_paths = []
-        elif isinstance(kwargs['SETTINGS'].paths.parserdir, (str, unicode)):
+        elif isinstance(kwargs['SETTINGS'].paths.parserdir, str):
             lookin_paths = [kwargs['SETTINGS'].paths.parserdir]
         else:
             lookin_paths = kwargs['SETTINGS'].paths.parserdir
@@ -274,7 +274,7 @@ class ParserTagProcessor(BaseTagProcessor):
             Parser = parsers.get_parser(self.parser_name, lookin_paths)
         except ImportError as e:
             pdb.set_trace()
-            print "parser error: ", e
+            print("parser error: ", e)
             return
             
         if Parser:

@@ -28,23 +28,23 @@ class DataType(IsDescription):
     
     
 data_types = [
- (1,  u'SP',         u'SP',             u'V',         u'SP'),
- (2,  u'rho_app',    u'\\rho_a',        u'\\Omega m', u'Apparent Resistivity value'),
- (3,  u'IP',         u'IP',             u'mV/V',      u'One IP window'),
- (4,  u'SNR',        u'SNR',            u'dB',        u'Signal to noise ratio'),
- (5,  u'R',          u'R',              u'\\Omega',   u'Resistance'),
- (6,  u'I',          u'I',              u'A',         u'Current'),
- (7,  u'delta_U',    u'\\deltaU',       u'V',         u'Voltage difference'),
- (8,  u'm',          u'm',              u'ms',        u'Chargeability'),
- (9,  u'IP_delta_U', u'IP\\deltaU',     u'V',         u'IPDeltaVoltage'),
- (10, u'Temp',       u'T',              u'C',         u'Temperature'),
- (11, u'eps_r',      u'\\varepsilon_r', u'',          u'Relative Permittivity'),
- (12, u'Time',       u't',              u's',         u'Time'),
- (13, u'Stacks',     u'n',              u'',          u'Number of repetitions averaged'),
- (14, u'Distance',   u'd',              u'm',         u'Distance measurement'),
- (15, u'Depth',      u'd',              u'm',         u'Depth measurement'),
- (16, u'EC',         u'EC',             u'S/m',       u'Electrical conductivity'),
- (17, u'ALT',        u'ALT',            u'm',         u'Active Layer Thickness'),
+ (1,  'SP',         'SP',             'V',         'SP'),
+ (2,  'rho_app',    '\\rho_a',        '\\Omega m', 'Apparent Resistivity value'),
+ (3,  'IP',         'IP',             'mV/V',      'One IP window'),
+ (4,  'SNR',        'SNR',            'dB',        'Signal to noise ratio'),
+ (5,  'R',          'R',              '\\Omega',   'Resistance'),
+ (6,  'I',          'I',              'A',         'Current'),
+ (7,  'delta_U',    '\\deltaU',       'V',         'Voltage difference'),
+ (8,  'm',          'm',              'ms',        'Chargeability'),
+ (9,  'IP_delta_U', 'IP\\deltaU',     'V',         'IPDeltaVoltage'),
+ (10, 'Temp',       'T',              'C',         'Temperature'),
+ (11, 'eps_r',      '\\varepsilon_r', '',          'Relative Permittivity'),
+ (12, 'Time',       't',              's',         'Time'),
+ (13, 'Stacks',     'n',              '',          'Number of repetitions averaged'),
+ (14, 'Distance',   'd',              'm',         'Distance measurement'),
+ (15, 'Depth',      'd',              'm',         'Depth measurement'),
+ (16, 'EC',         'EC',             'S/m',       'Electrical conductivity'),
+ (17, 'ALT',        'ALT',            'm',         'Active Layer Thickness'),
 ]
 
 
@@ -84,7 +84,7 @@ class H5DataFile(object):
 
             # Fill the DataType table
             datatype = h5file.root.DataType.row
-            for i in xrange(len(data_types)):
+            for i in range(len(data_types)):
                 datatype['DataTypeID'] = data_types[i][0]
                 datatype['Name'] = data_types[i][1]
                 datatype['Symbol'] = data_types[i][2]

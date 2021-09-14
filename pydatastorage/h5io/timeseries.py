@@ -6,7 +6,7 @@ import dateutil.parser
 
 from tables import *
 
-from bases import BaseTable, BaseTimeStampedTable, BaseDataSet
+from .bases import BaseTable, BaseTimeStampedTable, BaseDataSet
 
 """If a TimeSeries changes parameters along the way, it should be converted
 into a TimeLapse measurement, which has the capability of attaching parameters
@@ -638,7 +638,7 @@ class  ParameterSetWrapper(object):
         self.group = group
         self.node = None
         
-        for n, t in self._tables.items():
+        for n, t in list(self._tables.items()):
             setattr(self, n, t(group=self.group, parent=parent))
         
     def add(self, **kwargs):
@@ -695,7 +695,7 @@ class  ParameterSetWrapper(object):
             
         2) Returns ParameterSetID
         """
-        if isinstance(kwargs['Value'], (str,unicode)):
+        if isinstance(kwargs['Value'], str):
             return self.ParameterString.add(**kwargs)
         else:
             return self.ParameterValue.add(**kwargs)
@@ -834,7 +834,7 @@ class  ParameterSetWrapper(object):
             if PS1[ix]['Value'] != PS2[ix]['Value']:
                 # Parameter Values do not match
                 return False                
-            if 'DataTypeID' in PS2[ix].keys():
+            if 'DataTypeID' in list(PS2[ix].keys()):
                 if PS1[ix]['Value'] != PS2[ix]['Value']:
                     # Parameter DataTypeID specified and do not match
                     return False                
@@ -842,7 +842,7 @@ class  ParameterSetWrapper(object):
         # The two parameter sets are identical (possibly not comparing DataTypeID)
         return True
         
-    def find(self, ParameterSet, index_list=range(-1,-6,-1)):
+    def find(self, ParameterSet, index_list=list(range(-1,-6,-1))):
         """Find the ParameterSetID of the passed ParameterSet, if it already
         exists in the parameter set tables. Possibly search only the 
         ParameterSets specified in index_list.
@@ -875,7 +875,7 @@ class  ParameterSetWrapper(object):
         psids = self.get_ID_list()
         
         if index_list is None:
-            index_list = reversed(range(len(psids)))
+            index_list = reversed(list(range(len(psids))))
         
         nids = len(psids)
         

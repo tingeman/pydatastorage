@@ -1,4 +1,4 @@
-from __future__ import absolute_import
+
 import unittest
 import os
 import os.path
@@ -74,9 +74,9 @@ def module_path():
     """Return the path of the current module (filename is stripped away)"""
     def ensure_unicode(s):
         """ensure that string is unicode"""
-        if not isinstance(s, unicode):
+        if not isinstance(s, str):
             encoding = sys.getfilesystemencoding()
-            s = unicode(s, encoding)
+            s = str(s, encoding)
         return s
             
     def we_are_frozen():
@@ -161,9 +161,9 @@ class CreateTimeLapseDatasetTestCase(unittest.TestCase):
         # Check its properties
         self.assertIsInstance(tl1, h5io.ert_timelapse.ERTTimeLapseDataSet)
         self.assertIsNotNone(tl1.group)
-        self.assertEquals(tl1.group._v_pathname, '/'.join([pathname, tl1_name]))
-        self.assertEquals(tl1.group._v_name, tl1_name)
-        self.assertEquals(tl1.group._v_title, tl1_title)
+        self.assertEqual(tl1.group._v_pathname, '/'.join([pathname, tl1_name]))
+        self.assertEqual(tl1.group._v_name, tl1_name)
+        self.assertEqual(tl1.group._v_title, tl1_title)
         for t in tables:
             self.assertTrue(t in tl1.group._v_children)
         
@@ -188,9 +188,9 @@ class CreateTimeLapseDatasetTestCase(unittest.TestCase):
         # Check its properties
         self.assertIsInstance(tl2, h5io.timelapse.TimeLapseDataSet)
         self.assertIsNotNone(tl2.group)
-        self.assertEquals(tl2.group._v_pathname, '/'.join([pathname, tl2_name]))
-        self.assertEquals(tl2.group._v_name, tl2_name)
-        self.assertEquals(tl2.group._v_title, tl2_title)
+        self.assertEqual(tl2.group._v_pathname, '/'.join([pathname, tl2_name]))
+        self.assertEqual(tl2.group._v_name, tl2_name)
+        self.assertEqual(tl2.group._v_title, tl2_title)
         for t in tables:
             self.assertTrue(t in tl1.group._v_children)
 
@@ -202,12 +202,12 @@ class CreateTimeLapseDatasetTestCase(unittest.TestCase):
         # Check that it is properly opened
         self.assertIsInstance(tl3, h5io.timelapse.TimeLapseDataSet)
         self.assertIsNotNone(tl3.group)
-        self.assertEquals(tl3.group._v_pathname, '/'.join([pathname, tl1_name]))
-        self.assertEquals(tl3.group._v_name, tl1_name)
-        self.assertEquals(tl3.group._v_title, tl1_title)
+        self.assertEqual(tl3.group._v_pathname, '/'.join([pathname, tl1_name]))
+        self.assertEqual(tl3.group._v_name, tl1_name)
+        self.assertEqual(tl3.group._v_title, tl1_title)
         
         # additional tests:
-        self.assertEquals(tl3.title, tl1_title)
+        self.assertEqual(tl3.title, tl1_title)
         self.assertIsInstance(tl3.timeepoch, dt.datetime)
 
         
@@ -238,7 +238,7 @@ class TimeLapseTablesTestCase(unittest.TestCase):
         self.tl.Sensor.clear() # remove all rows
         
         # Test that it is empty:
-        self.assertEquals(len(self.tl.Quadrupole), 0)
+        self.assertEqual(len(self.tl.Quadrupole), 0)
         
         # Add a quadrupole
         qdata = dict(QuadrupoleID = 0,
@@ -249,7 +249,7 @@ class TimeLapseTablesTestCase(unittest.TestCase):
                      N_ID = 3)
         
         # Adding should raise ValueError, as no sensors are defined
-        with self.assertRaisesRegexp(ValueError, 'electrodes do not exist'):
+        with self.assertRaisesRegex(ValueError, 'electrodes do not exist'):
             qid = self.tl.Quadrupole.add(**qdata)
         
         # Add four sensors
@@ -258,20 +258,20 @@ class TimeLapseTablesTestCase(unittest.TestCase):
                      CoordY = 5678.,
                      CoordZ = -12.)
         
-        for s in xrange(10):
+        for s in range(10):
             sdata['SensorID'] = s
             sid = self.tl.Sensor.add(**sdata)
-            self.assertEquals(sid, s) # SensorID returned is correct
+            self.assertEqual(sid, s) # SensorID returned is correct
         
-        self.assertEquals(len(self.tl.Sensor), 10) # Table has now ten rows
-        self.assertEquals(len(self.tl.Sensor.node.cols._v_colnames), 5) # The column count is correct
+        self.assertEqual(len(self.tl.Sensor), 10) # Table has now ten rows
+        self.assertEqual(len(self.tl.Sensor.node.cols._v_colnames), 5) # The column count is correct
 
         # Adding should now be ok
         qid = self.tl.Quadrupole.add(**qdata)
             
-        self.assertEquals(qid, 0) # QuadrupoleID returned is correct
-        self.assertEquals(len(self.tl.Quadrupole), 1) # Table has now one row
-        self.assertEquals(len(self.tl.Quadrupole.node.cols._v_colnames), 6) # The column count is correct
+        self.assertEqual(qid, 0) # QuadrupoleID returned is correct
+        self.assertEqual(len(self.tl.Quadrupole), 1) # Table has now one row
+        self.assertEqual(len(self.tl.Quadrupole.node.cols._v_colnames), 6) # The column count is correct
 
         self.assertEqual(self.tl.Quadrupole.node[qid]['QuadrupoleKey'], 
                                                                     '0;1;2;3')        
@@ -285,15 +285,15 @@ class TimeLapseTablesTestCase(unittest.TestCase):
                      QuadrupoleKey = '0;2;3;4')
         
         # Adding should fail, because QuadrupoleID must be unique
-        with self.assertRaisesRegexp(ValueError, 'QuadrupoleID'):
+        with self.assertRaisesRegex(ValueError, 'QuadrupoleID'):
             qid = self.tl.Quadrupole.add(**qdata)
         
         # When not specifying the QuadrupoleID, it should increase the ID by one
         qdata.pop('QuadrupoleID')
         qid = self.tl.Quadrupole.add(**qdata)
 
-        self.assertEquals(qid, 1) # QuadrupoleID returned is correct
-        self.assertEquals(len(self.tl.Quadrupole), 2) # Table has now two rows
+        self.assertEqual(qid, 1) # QuadrupoleID returned is correct
+        self.assertEqual(len(self.tl.Quadrupole), 2) # Table has now two rows
         self.assertEqual(self.tl.Quadrupole.node[qid]['QuadrupoleKey'], 
                                                                     '0;2;3;4')
         self.assertEqual(self.tl.Quadrupole.node[qid]['A_ID'], 0)
@@ -309,8 +309,8 @@ class TimeLapseTablesTestCase(unittest.TestCase):
         
         qid = self.tl.Quadrupole.add(**qdata)
 
-        self.assertEquals(qid, 2) # QuadrupoleID returned is correct
-        self.assertEquals(len(self.tl.Quadrupole), 3) # Table has three rows
+        self.assertEqual(qid, 2) # QuadrupoleID returned is correct
+        self.assertEqual(len(self.tl.Quadrupole), 3) # Table has three rows
         self.assertEqual(self.tl.Quadrupole.node[qid]['QuadrupoleKey'], 
                                                                     '0;3;4;5')
         self.assertEqual(self.tl.Quadrupole.node[qid]['A_ID'], 0)
@@ -321,19 +321,19 @@ class TimeLapseTablesTestCase(unittest.TestCase):
         # Adding the same quadrupole should return existing ID (no adding)
         qid = self.tl.Quadrupole.add(**qdata)
 
-        self.assertEquals(qid, 2) # QuadrupoleID returned is correct
-        self.assertEquals(len(self.tl.Quadrupole), 3) # Table has three rows        
+        self.assertEqual(qid, 2) # QuadrupoleID returned is correct
+        self.assertEqual(len(self.tl.Quadrupole), 3) # Table has three rows        
         
         # Adding same quadrupole, but specifying wrong QuadrupoleID should fail
         qdata['QuadrupoleID'] = 0
         
-        with self.assertRaisesRegexp(ValueError, 'QuadrupoleID'):
+        with self.assertRaisesRegex(ValueError, 'QuadrupoleID'):
             qid = self.tl.Quadrupole.add(**qdata)
             
         # asking for a row returned (append=False) for an existing quadrupole
         # should fail, as no row is generated and thus cannot be returned.
         qdata['QuadrupoleID'] = None
-        with self.assertRaisesRegexp(ValueError, 'row cannot be returned'):
+        with self.assertRaisesRegex(ValueError, 'row cannot be returned'):
             row = self.tl.Quadrupole.add(append=False, **qdata)
         
     def test_measurement_add(self):
@@ -344,8 +344,8 @@ class TimeLapseTablesTestCase(unittest.TestCase):
         self.tl.Measurement.clear() # remove all rows
         
         # Test that they are empty:
-        self.assertEquals(len(self.tl.TimeSlice), 0)
-        self.assertEquals(len(self.tl.Measurement), 0)
+        self.assertEqual(len(self.tl.TimeSlice), 0)
+        self.assertEqual(len(self.tl.Measurement), 0)
         
         # data to add to measurement table
         mdata = dict(
@@ -359,7 +359,7 @@ class TimeLapseTablesTestCase(unittest.TestCase):
                     SeqNum = 0)
         
         # Adding fails because we have no TimeSlice with SliceID 0 (default)
-        with self.assertRaisesRegexp(ValueError,'SliceID'):
+        with self.assertRaisesRegex(ValueError,'SliceID'):
             mid = self.tl.Measurement.add(**mdata)
         
         # Add a TimeSlice
@@ -371,7 +371,7 @@ class TimeLapseTablesTestCase(unittest.TestCase):
         
         # Adding measurement should fail, because we have no 
         # Quadrupole with ID 0
-        with self.assertRaisesRegexp(ValueError,'QuadrupoleID'):
+        with self.assertRaisesRegex(ValueError,'QuadrupoleID'):
             mid = self.tl.Measurement.add(**mdata)
 
         # Add some electrodes
@@ -380,10 +380,10 @@ class TimeLapseTablesTestCase(unittest.TestCase):
                      CoordY = 5678.,
                      CoordZ = -12.)
         
-        for s in xrange(10):
+        for s in range(10):
             sdata['SensorID'] = s
             sid = self.tl.Sensor.add(**sdata)
-            self.assertEquals(sid, s) # SensorID returned is correct
+            self.assertEqual(sid, s) # SensorID returned is correct
             
         # data to add to Quadrupole table
         # Specify only IDs
@@ -413,7 +413,7 @@ class TimeLapseTablesTestCase(unittest.TestCase):
                     SeqNum = 0)
                     
         # Adding should fail, because the QuadrupoleKey is not found
-        with self.assertRaisesRegexp(ValueError, 'QuadrupoleID'):
+        with self.assertRaisesRegex(ValueError, 'QuadrupoleID'):
             mid = self.tl.Measurement.add(**mdata)
         
         # If using an existing quadrupole, it should work

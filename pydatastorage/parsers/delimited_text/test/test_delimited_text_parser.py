@@ -9,6 +9,7 @@ from pydatastorage import config
 from pydatastorage import tag_processors
 
 from ... import delimited_text
+import importlib
 
 
 """
@@ -67,9 +68,9 @@ def module_path():
     """Return the path of the current module (filename is stripped away)"""
     def ensure_unicode(s):
         """ensure that string is unicode"""
-        if not isinstance(s, unicode):
+        if not isinstance(s, str):
             encoding = sys.getfilesystemencoding()
-            s = unicode(s, encoding)
+            s = str(s, encoding)
         return s
             
     def we_are_frozen():
@@ -114,7 +115,7 @@ def setUpModule(*args, **kwargs):
     #         xml_declaration=True, method="xml")
     
     os.environ.setdefault("PYDATASTORAGE_SETTINGS_FILE", settings_file)
-    reload(config)
+    importlib.reload(config)
     
 def tearDownModule(*args, **kwargs):
     pass
@@ -180,18 +181,18 @@ class FunctionsTestCase(unittest.TestCase):
             ]
         
         for c in case_list:
-            self.assertEquals(func(c['arg']), c['expected'])
+            self.assertEqual(func(c['arg']), c['expected'])
 
-        with self.assertRaisesRegexp(ValueError, 'not a list'):
+        with self.assertRaisesRegex(ValueError, 'not a list'):
             result = func('abc')
         
-        with self.assertRaisesRegexp(ValueError, 'not a string'):
+        with self.assertRaisesRegex(ValueError, 'not a string'):
             result = func(123)
             
-        with self.assertRaisesRegexp(ValueError, 'not a list'):
+        with self.assertRaisesRegex(ValueError, 'not a list'):
             result = func("m[abc, def, 1, 2]")
         
-        with self.assertRaisesRegexp(ValueError, 'not a list'):
+        with self.assertRaisesRegex(ValueError, 'not a list'):
             result = func("[abc, def, 1, 2]m")
             
             
@@ -218,7 +219,7 @@ class FunctionsTestCase(unittest.TestCase):
             ]
         
         for c in case_list:
-            self.assertEquals(func(*c['args']), c['expected'])
+            self.assertEqual(func(*c['args']), c['expected'])
 
     def test_strip_quotes(self):
         """Test strip_quotes function."""
@@ -239,7 +240,7 @@ class FunctionsTestCase(unittest.TestCase):
             ]
         
         for c in case_list:
-            self.assertEquals(func(c['arg']), c['expected'])
+            self.assertEqual(func(c['arg']), c['expected'])
 
 
     

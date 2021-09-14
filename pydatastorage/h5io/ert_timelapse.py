@@ -1,14 +1,14 @@
 from tables import *
 import pdb
 
-from bases import BaseTable, BaseTimeStampedTable
-from timelapse import TimeLapseDataSet
-from timelapse import TimeSliceTable, \
+from .bases import BaseTable, BaseTimeStampedTable
+from .timelapse import TimeLapseDataSet
+from .timelapse import TimeSliceTable, \
                        SensorEntityTable, SensorPropertyTable, \
                        ParameterValueTable, ParameterStringTable, \
                        ParameterSetWrapper, DataFileTable
 
-from timeseries import  BaseMeasurementTable
+from .timeseries import  BaseMeasurementTable
 
                        
 #------------------------------------------------------------------------------
@@ -167,7 +167,7 @@ class QuadrupoleEntityTable(BaseTable):
             'N_ID' not in kwargs):
             # Parse the QuadrupoleKey and add electrode ids to kwargs
             elist = self._get_ABMN_ids(QuadrupoleKey=kwargs['QuadrupoleKey'])
-            kwargs.update(zip(ids,elist))
+            kwargs.update(list(zip(ids,elist)))
         
         for id in ids:
             # iterate through A,B,M,N IDs 
@@ -224,8 +224,8 @@ class QuadrupoleEntityTable(BaseTable):
         ids = ['A_ID','B_ID','M_ID','N_ID']
         if 'QuadrupoleKey' in kwargs and kwargs['QuadrupoleKey'] is not None:
             # parse individual electrode ids
-            A_ID, B_ID, M_ID, N_ID = map(int, 
-                                         kwargs['QuadrupoleKey'].split(';'))
+            A_ID, B_ID, M_ID, N_ID = list(map(int, 
+                                         kwargs['QuadrupoleKey'].split(';')))
         else:
             raise ValueError('Invalid QuadrupoleKey passed.')
         
@@ -236,7 +236,7 @@ class QuadrupoleEntityTable(BaseTable):
             raise ValueError('QuadrupoleKey is not consistent with the '
                              'specified A,B,M,N electrode IDs.')
             
-        return dict(zip(ids, [A_ID, B_ID, M_ID, N_ID]))
+        return dict(list(zip(ids, [A_ID, B_ID, M_ID, N_ID])))
                 
 
 class ERTSliceMeasurementTable(BaseMeasurementTable):

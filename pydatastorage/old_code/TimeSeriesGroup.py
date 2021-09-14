@@ -479,11 +479,11 @@ class H5TimeSeriesGroup(object):
         def _get_timestamp(datetime):
             # convert dt.datetime object to timestamp
             ts = (datetime-self.timeepoch).total_seconds()
-            return long(ts*self._timeunit_multiplier[self.timeunit])
+            return int(ts*self._timeunit_multiplier[self.timeunit])
         
         iterable = True
         
-        if isinstance(datetime, (str, unicode)):
+        if isinstance(datetime, str):
             # parse string to datetime object
             datetime = [dateutil.parser.parse(datetime)]
             iterable=False
@@ -493,7 +493,7 @@ class H5TimeSeriesGroup(object):
             iterable = False
             
         timestamp = []
-        for ix in xrange(len(datetime)):
+        for ix in range(len(datetime)):
             datetime[ix] = _get_timestamp(datetime[ix])
             
         if iterable:    
@@ -535,7 +535,7 @@ class H5TimeSeriesGroup(object):
         
         iterable = True
         
-        if isinstance(timestamp, (str, unicode)):
+        if isinstance(timestamp, str):
             # parse string to datetime object
             timestemp = [dateutil.parser.parse(datestamp)]
             iterable=False
@@ -544,7 +544,7 @@ class H5TimeSeriesGroup(object):
             timestamp = [timestamp]
             iterable = False
             
-        for ix in xrange(len(timestamp)):
+        for ix in range(len(timestamp)):
             timestamp[ix] = _get_time(timestamp[ix])
             
         if iterable:    

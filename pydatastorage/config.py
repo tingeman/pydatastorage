@@ -13,9 +13,9 @@ def module_path():
     """Return the path of the current module (filename is stripped away)"""
     def ensure_unicode(s):
         """ensure that string is unicode"""
-        if not isinstance(s, unicode):
+        if not isinstance(s, str):
             encoding = sys.getfilesystemencoding()
-            s = unicode(s, encoding)
+            s = str(s, encoding)
         return s
             
     def we_are_frozen():
@@ -36,14 +36,14 @@ def etree_to_dict(t):
     if children:
         dd = defaultdict(list)
         for dc in map(etree_to_dict, children):
-            for k, v in dc.iteritems():
+            for k, v in dc.items():
                 if k == etree.Comment:
                     dd['!FileComment!'].append(v)
                 else:
                     dd[k].append(v)
-        d = {t.tag: {k:v[0] if len(v) == 1 else v for k, v in dd.iteritems()}}
+        d = {t.tag: {k:v[0] if len(v) == 1 else v for k, v in dd.items()}}
     if t.attrib:
-        d[t.tag].update(('@' + k, v) for k, v in t.attrib.iteritems())
+        d[t.tag].update(('@' + k, v) for k, v in t.attrib.items())
     if t.text:
         text = t.text.strip()
         if children or t.attrib:
@@ -64,16 +64,16 @@ def dict_to_etree(d):
     def _to_etree(d, root):
         if not d:
             pass
-        elif isinstance(d, (str, unicode)):
+        elif isinstance(d, str):
             root.text = d
         elif isinstance(d, dict):
-            for k,v in d.items():
-                assert isinstance(k, (str, unicode))
+            for k,v in list(d.items()):
+                assert isinstance(k, str)
                 if k.startswith('#'):
-                    assert k == '#text' and isinstance(v, (str, unicode))
+                    assert k == '#text' and isinstance(v, str)
                     root.text = v
                 elif k.startswith('@'):
-                    assert isinstance(v, (str, unicode))
+                    assert isinstance(v, str)
                     root.set(k[1:], v)
                 elif k == '!FileComment!':
                     # This is from inside a <!--    --> tag, and it will not
@@ -86,7 +86,7 @@ def dict_to_etree(d):
                     _to_etree(v, etree.SubElement(root, k))
         else: assert d == 'invalid type'
     assert isinstance(d, dict) and len(d) == 1
-    tag, body = next(iter(d.items()))
+    tag, body = next(iter(list(d.items())))
     node = etree.Element(tag)
     _to_etree(body, node)
     return node
@@ -153,7 +153,7 @@ class AttrDict(dict):
         if key in self:
             return self[key]
         else:
-            for k, v in self.items():
+            for k, v in list(self.items()):
                 if isinstance(v, AttrDict):
                     # this is an AttrDict, so recurse through sub-dirs
                     try:
@@ -191,7 +191,7 @@ class Config(AttrDict):
         except:
             pass
             
-        for k, v in self.items():
+        for k, v in list(self.items()):
             if isinstance(v, AttrDict):
                 v._expand_envvars(envvars)
                 self[k] = v

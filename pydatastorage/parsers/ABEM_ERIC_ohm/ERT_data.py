@@ -43,13 +43,13 @@ class ERTdata():
 
         names =   ['enum', 'UTMX', 'UTMY', 'X', 'Y', 'Z']
         formats = ['i8', 'f8', 'f8', 'f8', 'f8', 'f8']
-        self.elec_dtype = zip(names,formats)
+        self.elec_dtype = list(zip(names,formats))
         #self.elec_dtype = dict(names = names, formats=formats)
         #self.electrodes = None
 
         names =   ['C1','C2','P1','P2','R','err','I','V','Stacks']
         formats = ['f8','f8','f8','f8','f8','f8','f8','f8','i4']
-        self.data_dtype = zip(names,formats)
+        self.data_dtype = list(zip(names,formats))
         #self.data_dtype = dict(names = names, formats=formats)
         self.data = []
 
@@ -134,7 +134,7 @@ class ERTdata():
            include in iteration.
         """
         if sequence is None:
-            sequence = range(len(self.data))
+            sequence = list(range(len(self.data)))
         
         if not hasattr(sequence, '__iter__'):
             sequence = [sequence]
@@ -194,7 +194,7 @@ class ERTdata():
 
         #print 'In read_eZ: {0}'.format(eZfile)
         
-        if isinstance(eZfile, (str, unicode)):
+        if isinstance(eZfile, str):
             fh = open(eZfile, 'r')
         else:
             fh = file
@@ -223,10 +223,10 @@ class ERTdata():
                                  'file does not mach existing array.')
 
             # for now just put the data in the coordsXYZ array
-            for n in xrange(ndat):
+            for n in range(ndat):
                 tmp = remove_comments(fh.readline(), '#')
-                self.electrodes['Z'][n] = map(float,
-                                              re.split('[\s,;]+', tmp))[1]
+                self.electrodes['Z'][n] = list(map(float,
+                                              re.split('[\s,;]+', tmp)))[1]
         finally:
             fh.close()
 
@@ -250,10 +250,10 @@ if sys.maxunicode >= 0x10000:  # not narrow build
                                  (0xDFFFE, 0xDFFFF), (0xEFFFE, 0xEFFFF),
                                  (0xFFFFE, 0xFFFFF), (0x10FFFE, 0x10FFFF)])
 
-_illegal_ranges = ["%s-%s" % (unichr(low), unichr(high))
+_illegal_ranges = ["%s-%s" % (chr(low), chr(high))
                    for (low, high) in _illegal_unichrs]
 
-_illegal_xml_chars_RE = re.compile(u'[%s]' % u''.join(_illegal_ranges))
+_illegal_xml_chars_RE = re.compile('[%s]' % ''.join(_illegal_ranges))
 
 
 
@@ -267,7 +267,7 @@ class OHM_file(ERTdata):
         
         self.status = 'empty'
         
-        if isinstance(file, (str, unicode)):
+        if isinstance(file, str):
             filename = file
         else:
             try:
@@ -284,7 +284,7 @@ class OHM_file(ERTdata):
             config_path = fpath
         
         # If eWPfile is not a file-like object...
-        if eWPfile is None or isinstance(eWPfile, (str, unicode)):
+        if eWPfile is None or isinstance(eWPfile, str):
             # if specific eWP file name is not given
             # assume same base name as data file
             if eWPfile is None and bname != '':
@@ -295,7 +295,7 @@ class OHM_file(ERTdata):
                 eWPfile = os.path.join(config_path, eWPfile)
 
         # If eZfile is not a file-like object...
-        if eZfile is None or isinstance(eZfile, (str, unicode)):
+        if eZfile is None or isinstance(eZfile, str):
             # if specific eZ file name is not given
             # assume same base name as data file
             if eZfile is None and bname != '':
@@ -393,7 +393,7 @@ class OHM_file(ERTdata):
         
         # allow for param_list to be just the name
         # of a single parameter.
-        if isinstance(param_list, (str, unicode)):
+        if isinstance(param_list, str):
             param_list = [param_list]
         
         # lookup table for current keys in ohm log file (in Amps)
@@ -459,11 +459,11 @@ class OHM_file(ERTdata):
                     # convert strings to floats if possible
                     val = float(val)
                 except:
-                    if (not isinstance(val, (str, unicode)) and 
+                    if (not isinstance(val, str) and 
                             hasattr(val, '__iter__')):
                         # this is most likely a list of numbers
                         # try to convert each element to float
-                        for ix in xrange(len(val)):
+                        for ix in range(len(val)):
                             try:
                                 val[ix] = float(val[ix])
                             except:
@@ -474,7 +474,7 @@ class OHM_file(ERTdata):
                     if hasattr(val, '__iter__'):
                         # this is most likely a list of numbers,
                         # convert each element
-                        for ix in xrange(len(val)):
+                        for ix in range(len(val)):
                             val[ix] = val[ix]/1000
                     else:
                         val = val/1000
@@ -496,7 +496,7 @@ class OHM_file(ERTdata):
 
         """
         
-        if isinstance(file, (str, unicode)):
+        if isinstance(file, str):
             f = open(file, 'r')
         else:
             f = file
@@ -542,7 +542,7 @@ class OHM_file(ERTdata):
                 self.protocol_type.append(int(s[1]))
 
                 
-            for pid in xrange(self.n_protocols):
+            for pid in range(self.n_protocols):
                 STATUS = "Reading protocol info"
                 # Parse ORG-filename:
                 l, c = split_comments(f.readline(), '{')
@@ -585,7 +585,7 @@ class OHM_file(ERTdata):
                 # Set up the dtype for the structured array
                 names =   ['C1','C2','P1','P2','R','err','?err_limit?','Stacks','I','V']
                 formats = ['f8','f8','f8','f8','f8','f8','f8','i4','f8','f8']
-                dtype = zip(names,formats)
+                dtype = list(zip(names,formats))
                 #dtype = dict(names = names, formats=formats)
                 
                 data = []
@@ -664,7 +664,7 @@ class OHM_file(ERTdata):
                 # The xml file does not exist
                 raise IOError('The log-file does not exist')
 
-        for ix in xrange(len(xml_list)):
+        for ix in range(len(xml_list)):
             # Remove any bad_characters
 
             # Solution for filtering out illegal unicode characters from XML
@@ -738,7 +738,7 @@ class OHM_file(ERTdata):
         """
 
         if sequence is None:
-            sequence = range(len(self.data))
+            sequence = list(range(len(self.data)))
         
         if len(sequence) == 0:
             return
@@ -830,7 +830,7 @@ class OHM_file(ERTdata):
         self.n_protocols = 2
         
         # Set the protocol names
-        if isinstance(protocol_names, (str, unicode)):
+        if isinstance(protocol_names, str):
             raise ValueError("'protocol_names' must be a list of strings.")
         self.protocol_name = [p for p in protocol_names]
         
@@ -872,7 +872,7 @@ def read_ohm_data(filename, zip_file=None, **kwargs):
     if zip_file is None:
         return OHM_file(filename, **kwargs)
     else:
-        if isinstance(zip_file, (str, unicode)):
+        if isinstance(zip_file, str):
             # open the zip file
             zip_file = zipfile.ZipFile(zip_file)
         elif not isinstance(zip_file, zipfile.ZipFile):
@@ -906,7 +906,7 @@ def read_all_in_zip(zip_file, **kwargs):
     Returns a list of class OHM_file instances.
     """
 
-    if isinstance(zip_file, (str, unicode)):
+    if isinstance(zip_file, str):
         # open the zip file
         zip_file = zipfile.ZipFile(zip_file)
     elif not isinstance(zip_file, zipfile.ZipFile):

@@ -5,8 +5,8 @@ import numpy as np
 import pdb
 
 from pydatastorage.parsers import BaseParser
-import ERT_data
-import parse_ECR_data
+from . import ERT_data
+from . import parse_ECR_data
 
 
 class InCompleteParseError(Exception):
@@ -17,12 +17,12 @@ class Parser(BaseParser):
     name = "ABEM_TIN_ecr"
     
     def parse(self, eZ_file=None, eWP_file=None, config_path=None, **kwargs):
-        print "-"*80
-        print "{0} parser invoked.".format(self.name)
-        print "-"*80
-        print "-- data path: {0}".format(self.data_path)
-        print "-- file patterns to match:", self.file_pattern_list
-        print "-- {0} files to process.".format(len(self.file_list))
+        print("-"*80)
+        print("{0} parser invoked.".format(self.name))
+        print("-"*80)
+        print("-- data path: {0}".format(self.data_path))
+        print("-- file patterns to match:", self.file_pattern_list)
+        print("-- {0} files to process.".format(len(self.file_list)))
         
         # Allow for limiting the number of files processed
         max_file_count = kwargs.pop('max_file_count', None)
@@ -87,7 +87,7 @@ class Parser(BaseParser):
                                           flush=False)
                 added += 1
             self.h5dataset.h5file.flush()
-            print "-- Added {0} electrodes to SensorEntity table".format(added)
+            print("-- Added {0} electrodes to SensorEntity table".format(added))
             
         elif nsensors > 0:
         # if yes:
@@ -107,9 +107,9 @@ class Parser(BaseParser):
                         np.allclose(r[0]['CoordZ'], e['Z'])):
                     raise ValueError('SensorsEntities do not match Electrodes. Aborting!') 
             
-            print "-- All electrodes present in SensorEntity table." 
+            print("-- All electrodes present in SensorEntity table.") 
 
-        print " "
+        print(" ")
         
         filecount = 0
         # Parse individual data files
@@ -123,8 +123,8 @@ class Parser(BaseParser):
                 # and reached.
                 break
         
-        print "Finished parsing... {0} of {1} files added.".format(filecount,
-                                                            len(self.file_list))
+        print("Finished parsing... {0} of {1} files added.".format(filecount,
+                                                            len(self.file_list)))
         return True # If parsing of file was successful
                     # otherwise return false or raise an exception...
                     # Consider rolling back any committed changes, before returning
@@ -152,8 +152,8 @@ class Parser(BaseParser):
         try:
             ECRdata = parse_ECR_data.ECR_file(filename)
         except parse_ECR_data.ParseError as e:
-            print "   Parsing file: {0}".format(relative_file)
-            print "   Parser error: {0}".format(e)
+            print("   Parsing file: {0}".format(relative_file))
+            print("   Parser error: {0}".format(e))
             return False
         
         file_id = self.h5dataset.DataFile.add(FileName=relative_file)

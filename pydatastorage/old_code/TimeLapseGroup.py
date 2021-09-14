@@ -145,13 +145,13 @@ class H5TimeLapseGroup(H5TimeSeriesGroup):
 
             if kwargs:
                 try:
-                    for k,v in kwargs.items():
+                    for k,v in list(kwargs.items()):
                         if ParamSetID == -1:
                             ParamSetID = self.add_parameter(k,v)
                         else:
                             self.add_parameter(k,v,ParamSetID)
                 except:
-                    print "problem adding parameter {0}={1}".format(k,v)
+                    print("problem adding parameter {0}={1}".format(k,v))
                     pass
 
         return SliceID

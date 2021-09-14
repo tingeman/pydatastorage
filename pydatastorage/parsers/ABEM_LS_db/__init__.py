@@ -8,8 +8,8 @@ import pdb
 import ast
 
 from pydatastorage.parsers import BaseParser
-import ERT_data
-import pyabemls
+from . import ERT_data
+from . import pyabemls
 
 tz_string = '+00:00'
 
@@ -21,12 +21,12 @@ class Parser(BaseParser):
     name = "ABEM_LS_db"
     
     def parse(self, eZ_file=None, eWP_file=None, config_path=None, **kwargs):
-        print "-"*80
-        print "{0} parser invoked.".format(self.name)
-        print "-"*80
-        print "-- data path: {0}".format(self.data_path)
-        print "-- file patterns to match:", self.file_pattern_list
-        print "-- {0} files to process.".format(len(self.file_list))
+        print("-"*80)
+        print("{0} parser invoked.".format(self.name))
+        print("-"*80)
+        print("-- data path: {0}".format(self.data_path))
+        print("-- file patterns to match:", self.file_pattern_list)
+        print("-- {0} files to process.".format(len(self.file_list)))
         
         # Allow for limiting the number of files processed
         max_file_count = kwargs.pop('max_file_count', None)
@@ -95,7 +95,7 @@ class Parser(BaseParser):
                                           flush=False)
                 added += 1
             self.h5dataset.h5file.flush()
-            print "-- Added {0} electrodes to SensorEntity table".format(added)
+            print("-- Added {0} electrodes to SensorEntity table".format(added))
             
         elif nsensors > 0:
         # if yes:
@@ -115,9 +115,9 @@ class Parser(BaseParser):
                         np.allclose(r[0]['CoordZ'], e['Z'])):
                     raise ValueError('SensorsEntities do not match Electrodes. Aborting!') 
             
-            print "-- All electrodes present in SensorEntity table." 
+            print("-- All electrodes present in SensorEntity table.") 
 
-        print " "
+        print(" ")
         
         filecount = 0
         # Parse individual data files
@@ -131,15 +131,15 @@ class Parser(BaseParser):
                 # and reached.
                 break
         
-        print "Finished parsing... {0} of {1} files added.".format(filecount,
-                                                            len(self.file_list))
+        print("Finished parsing... {0} of {1} files added.".format(filecount,
+                                                            len(self.file_list)))
         return True # If parsing of file was successful
                     # otherwise return false or raise an exception...
                     # Consider rolling back any committed changes, before returning
                     # from a failing parse call...
     
     def parse_file(self, filename, **kwargs):
-        print "   Parsing file: {0}".format(filename)
+        print("   Parsing file: {0}".format(filename))
         
         relative_file = filename.replace(self.data_path, '').replace('\\','/')
         # make sure to use forward slash as path separator, as pandas does not
@@ -161,8 +161,8 @@ class Parser(BaseParser):
         try:
             ls_proj = pyabemls.ABEMLS_project(filename, xml_path=xml_path)
         except:
-            print "   Parsing file: {0}".format(relative_file)
-            print "   Parser error: {0}".format(sys.exec_info())
+            print("   Parsing file: {0}".format(relative_file))
+            print("   Parser error: {0}".format(sys.exec_info()))
             return False
         
         file_id = self.h5dataset.DataFile.add(FileName=relative_file)
@@ -172,7 +172,7 @@ class Parser(BaseParser):
         # From old script!
         
         dc_only = kwargs.pop('dc_only', False)
-        if isinstance(dc_only, (unicode, str)):
+        if isinstance(dc_only, str):
             dc_only = ast.literal_eval(dc_only)
         
         # iterate through tasks in project
@@ -253,11 +253,11 @@ def add_task(h5dataset=None, abem_ls_project=None, task_id=None, file_id=None,
                'Value': os.path.basename(task_info['SpreadFile'].values[0])})
 
     # Add all the settings to the paramter dictionary
-    for k,v in task_settings[session_id].items():
+    for k,v in list(task_settings[session_id].items()):
         ps.append({'Name': k, 'Value': v})
 
     # check if this combination of parameters is already in the tables
-    psid = h5dataset.ParameterSet.find(ps, index_list=range(-1,-21,-1)) # checks the last 20 sets
+    psid = h5dataset.ParameterSet.find(ps, index_list=list(range(-1,-21,-1))) # checks the last 20 sets
 
     # psid is now the ID of the last parameterset that equals this one,
     # or None, if none were found that matches.
@@ -286,8 +286,8 @@ def add_task(h5dataset=None, abem_ls_project=None, task_id=None, file_id=None,
                      abem_ls_project=abem_ls_project, ecr_type=ecr_type)
 
     if has_measurements:
-        print "   - adding {0} data points.".format(np.sum(task.DatatypeID==2)),
-        print " Timing info: ",        
+        print("   - adding {0} data points.".format(np.sum(task.DatatypeID==2)), end=' ')
+        print(" Timing info: ", end=' ')        
         add_quadrupole_data(h5dataset, task_id=task_id, abem_ls_project=abem_ls_project)
         add_measurement_data(h5dataset, task, task_id=task_id, slice_id=SliceID, 
                              abem_ls_project=abem_ls_project,
@@ -402,7 +402,7 @@ def add_quadrupole_data(h5dataset=None, task_id=None, abem_ls_project=None):
 
     # Now flush the table!
     h5dataset.Quadrupole.node.flush()
-    print "Quadrupoles: {0:.2f} s, ".format((time.clock() - timing_start)),
+    print("Quadrupoles: {0:.2f} s, ".format((time.clock() - timing_start)), end=' ')
     timing_start = time.clock()
 
 
@@ -428,7 +428,7 @@ def add_measurement_data(h5dataset=None, task_data=None, task_id=None,
     # Parse individual data points and add them to measurements table
 
     ds_mid = h5dataset.Measurement.get_next_id('MeasureID')
-    MN_channels = range(1,13)
+    MN_channels = list(range(1,13))
 
     # Iterate over all unique measurements
     for mid in task_data.MeasureID.unique():
@@ -518,7 +518,7 @@ def add_measurement_data(h5dataset=None, task_data=None, task_id=None,
 
     # Flush Measurement table
     h5dataset.Measurement.node.flush()
-    print "Measurements: {0:.2f} s".format((time.clock() - timing_start))
+    print("Measurements: {0:.2f} s".format((time.clock() - timing_start)))
 
 
 def choose_acq_session(task_data, ecr_data, task_settings, sessions):
@@ -617,7 +617,7 @@ def choose_acq_session(task_data, ecr_data, task_settings, sessions):
         return session_ids[0]
 
     # 4) If the rest are all identical, pick the last and return
-    if identical([task_settings[k] for k in task_settings.keys() if k in session_ids]):
+    if identical([task_settings[k] for k in list(task_settings.keys()) if k in session_ids]):
         # They were all identical, return the last id
         return session_ids[-1]
     else:
@@ -634,7 +634,7 @@ def identical(seq):
     """
     try:
       it = iter(seq)
-      first = it.next()
+      first = next(it)
       return all(i == first for i in it)
     except StopIteration:
       return True

@@ -1,4 +1,4 @@
-from __future__ import absolute_import
+
 import unittest
 import os
 import os.path
@@ -74,9 +74,9 @@ def module_path():
     """Return the path of the current module (filename is stripped away)"""
     def ensure_unicode(s):
         """ensure that string is unicode"""
-        if not isinstance(s, unicode):
+        if not isinstance(s, str):
             encoding = sys.getfilesystemencoding()
-            s = unicode(s, encoding)
+            s = str(s, encoding)
         return s
             
     def we_are_frozen():
@@ -160,7 +160,7 @@ class CreateDataStoreTestCase(unittest.TestCase):
             self.assertTrue(n in h5f.root._v_children)
         
         # 19 rows in DataType table?
-        self.assertEquals(len(h5f.DataType), 19)
+        self.assertEqual(len(h5f.DataType), 19)
         
         h5f.close()
         
@@ -190,10 +190,10 @@ class CreateDataStoreTestCase(unittest.TestCase):
             self.assertTrue(n in h5f_2.root._v_children)
         
         # 19 rows in DataType table?
-        self.assertEquals(len(h5f_2.DataType), 19)
+        self.assertEqual(len(h5f_2.DataType), 19)
         
         # has test attribute?
-        self.assertEquals(h5f_2.root._v_attrs['Test_attr'], 'Test')
+        self.assertEqual(h5f_2.root._v_attrs['Test_attr'], 'Test')
         
         h5f_2.close()
         

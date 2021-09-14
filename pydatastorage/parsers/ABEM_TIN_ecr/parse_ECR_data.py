@@ -7,7 +7,7 @@ import dateutil.parser, dateutil.tz
 import pdb
 
 
-from ABEMinstruments import parse_trigger_response
+from .ABEMinstruments import parse_trigger_response
 
 
 class ParseError(Exception):

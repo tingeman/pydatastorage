@@ -325,11 +325,11 @@ class ES1064(object):
         cmd = chr(2)+cmd+chr(3)
 
         if self.debug:
-            print "Command:  {0}".format(cmd)
+            print("Command:  {0}".format(cmd))
         # read the response
         reply = self.getResponse()
         if self.debug:
-            print "Response: {0}".format(reply)
+            print("Response: {0}".format(reply))
         return reply, cmd
 
     def getResponse(self, timeout=TimeOutLimitSecsES1064):
@@ -515,7 +515,7 @@ class SASx000(object):
         self.serial.write(CmdString)
 
         if self.debug:
-            print "Command:  " + CmdString
+            print("Command:  " + CmdString)
 
         # read the response, which is a '#' to signify that the SAS starts executing
         reply = self.serial.read(1)  # this will block execution until reply or timeout
@@ -528,7 +528,7 @@ class SASx000(object):
             reply += self.getResponse()
 
         if self.debug:
-            print "Response: " + reply
+            print("Response: " + reply)
 
         return reply, CmdString
 
@@ -668,11 +668,11 @@ def testES1064comm(comPort='COM4'):
     finally:
         my1064.close()
 
-    print ' '
-    for k in resp.keys():
-        print 'Command:  {0}:  {1}'.format(k,cmd[k])
-        print 'Response: {0}:  {1}'.format(k,resp[k])
-        print ' '
+    print(' ')
+    for k in list(resp.keys()):
+        print('Command:  {0}:  {1}'.format(k,cmd[k]))
+        print('Response: {0}:  {1}'.format(k,resp[k]))
+        print(' ')
 
     return resp, cmd
 
@@ -697,11 +697,11 @@ def initComm(comSAS='COM3', comES1064='COM4',
     resp['SAS_Serial'],cmd['SAS_Serial'] = mySAS1000.getSerial()
     time.sleep(2)
 
-    print ' '
-    for k in resp.keys():
-        print 'Command:  {0}:  {1}'.format(k,cmd[k])
-        print 'Response: {0}:  {1}'.format(k,resp[k])
-        print ' '
+    print(' ')
+    for k in list(resp.keys()):
+        print('Command:  {0}:  {1}'.format(k,cmd[k]))
+        print('Response: {0}:  {1}'.format(k,resp[k]))
+        print(' ')
     #for k,v in resp.items():
     #    print '{0}:  {1}'.format(k,v)
 
@@ -726,11 +726,11 @@ def setResistivityMeasurement(mySAS1000, myES1064, I=1):
                 mySAS1000.setMode(2)
     time.sleep(2)
 
-    print ' '
-    for k in resp.keys():
-        print 'Command:  {0}:  {1}'.format(k,cmd[k])
-        print 'Response: {0}:  {1}'.format(k,resp[k])
-        print ' '
+    print(' ')
+    for k in list(resp.keys()):
+        print('Command:  {0}:  {1}'.format(k,cmd[k]))
+        print('Response: {0}:  {1}'.format(k,resp[k]))
+        print(' ')
     #for k,v in resp.items():
     #    print '{0}:  {1}'.format(k,v)
 
@@ -761,11 +761,11 @@ def doMeasurement(C1, C2, P1, P2, mySAS1000, myES1064):
     resp['SAS_trigger'] += mySAS1000.getResponse()
     time.sleep(2)
 
-    print ' '
-    for k in resp.keys():
-        print 'Command:  {0}:  {1}'.format(k,cmd[k])
-        print 'Response: {0}:  {1}'.format(k,resp[k])
-        print ' '
+    print(' ')
+    for k in list(resp.keys()):
+        print('Command:  {0}:  {1}'.format(k,cmd[k]))
+        print('Response: {0}:  {1}'.format(k,resp[k]))
+        print(' ')
 
     return resp, cmd
 

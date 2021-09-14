@@ -35,7 +35,7 @@ If no DataType information is parsed, all columns will have the DataType 'Value'
 
 
 import pdb
-import StringIO
+import io
 import chardet
 import io
 import re
@@ -93,7 +93,7 @@ pandas_read_csv_kwargs=['filepath_or_buffer',
                         
 def convert_string_list(s):
     """Convert a string containing a list into a list."""
-    if not isinstance(s, (str, unicode)):
+    if not isinstance(s, str):
         return s
     
     s = s.strip()
@@ -129,10 +129,10 @@ def convert_to_number(val, decimal='.'):
         except:
             return s
             
-    if isinstance(val, (str,unicode)):
+    if isinstance(val, str):
         return _to_number(val, decimal)
     else:
-        return map(_to_number, val)
+        return list(map(_to_number, val))
 
 
 def convert_to_bool(val):
@@ -143,7 +143,7 @@ def convert_to_bool(val):
     """
 
     def _to_bool(s):
-        if isinstance(val, (str, unicode)):
+        if isinstance(val, str):
             try:
                 if s in ['True','true']:
                     s = True
@@ -153,10 +153,10 @@ def convert_to_bool(val):
                 pass
         return s
 
-    if isinstance(val, (str, unicode)):
+    if isinstance(val, str):
         return _to_bool(val)
     else:
-        return map(_to_bool, val)
+        return list(map(_to_bool, val))
     
 def strip_quotes(arg):
     """Strip any surrounding quotes from arg if arg is a string. Accepts also a list."""
@@ -168,10 +168,10 @@ def strip_quotes(arg):
         else:    
             return s
         
-    if isinstance(arg, (str, unicode)):
+    if isinstance(arg, str):
         return _strip_quotes(arg)
     else:
-        return map(_strip_quotes, arg)
+        return list(map(_strip_quotes, arg))
 
 
 def parse_string_input(s):
@@ -226,7 +226,7 @@ def read_file_and_settings(fname, comment=None):
 
     # Detect the encoding
     chardet_result = chardet.detect(txt)
-    print 'Encoding: {0}   (confidence: {1})'.format(chardet_result['encoding'], chardet_result['confidence'])
+    print('Encoding: {0}   (confidence: {1})'.format(chardet_result['encoding'], chardet_result['confidence']))
 
     # Now read the whole file using the correct encoding
     with io.open(fname, 'r', encoding=chardet_result['encoding']) as f:
@@ -256,7 +256,7 @@ def read_file_and_settings(fname, comment=None):
     #if 'skiprows' not in settings:
     #    settings['skiprows'] = count
 
-    buffer = StringIO.StringIO("\n".join(txtlines[count:]))
+    buffer = io.StringIO("\n".join(txtlines[count:]))
     buffer.seek(0)    # point to the start of the buffer
 
     return settings, buffer
@@ -287,12 +287,12 @@ class Parser(BaseParser):
     name = "delimited_text"
     
     def parse(self, **kwargs):
-        print "-"*80
-        print "{0} parser invoked.".format(self.name)
-        print "-"*80
-        print "-- data path: {0}".format(self.data_path)
-        print "-- file patterns to match:", self.file_pattern_list
-        print "-- {0} files to process.".format(len(self.file_list))
+        print("-"*80)
+        print("{0} parser invoked.".format(self.name))
+        print("-"*80)
+        print("-- data path: {0}".format(self.data_path))
+        print("-- file patterns to match:", self.file_pattern_list)
+        print("-- {0} files to process.".format(len(self.file_list)))
         
         # Allow for limiting the number of files processed
         max_file_count = kwargs.pop('max_file_count', None)
@@ -317,8 +317,8 @@ class Parser(BaseParser):
                 # and reached.
                 break
         
-        print "Finished parsing... {0} of {1} files added.".format(filecount,
-                                                            len(self.file_list))
+        print("Finished parsing... {0} of {1} files added.".format(filecount,
+                                                            len(self.file_list)))
         return True # If parsing of file was successful
                     # otherwise return false or raise an exception...
                     # Consider rolling back any committed changes, before returning
@@ -326,7 +326,7 @@ class Parser(BaseParser):
 
     # noinspection PyTypeChecker
     def parse_file(self, filename, **kwargs):
-        print "   Parsing file: {0}".format(filename)
+        print("   Parsing file: {0}".format(filename))
 
         # ---------------------------------------------------------------------
         # Get the filename relative to data_path
@@ -352,7 +352,7 @@ class Parser(BaseParser):
         # setup parsing the file with pandas.read_csv
 
         # Parse kwargs recieved from the XML file
-        for k,v in kwargs.items():
+        for k,v in list(kwargs.items()):
             v = parse_string_input(v)
             kwargs[k] = v
 
@@ -365,12 +365,12 @@ class Parser(BaseParser):
                     'index_col': None,  # Use first column as index
                     'parse_dates': [0],  # Parse first column as dates
                     'timezone': '+00:00'}  # Assume UTC time
-        for dk, dv in defaults.items():
+        for dk, dv in list(defaults.items()):
             kwargs[dk] = kwargs.get(dk, dv)  # Use default value if key is not in kwgs
 
         # Sort out which ones are used for read_csv
         read_csv_kwgs = dict()
-        for k, v in kwargs.items():
+        for k, v in list(kwargs.items()):
             if k in pandas_read_csv_kwargs:
                 # Add to kwgs
                 read_csv_kwgs[k] = v
@@ -384,7 +384,7 @@ class Parser(BaseParser):
         # Get the timezone designator from the xml tag
         tz = kwargs.pop('timezone','+00:00') # assume UTC time if no tz given
 
-        print "   - TimeZone info: {0}".format(tz)
+        print("   - TimeZone info: {0}".format(tz))
 
         # parse the string to get a tzinfo instance...
         m = re.search('([zZ]{0,1})([-+]{0,1})([0-9]{2})[:]*([0-9]{2})', tz)
@@ -441,13 +441,13 @@ class Parser(BaseParser):
         # ---------------------------------------------------------------------
         # Parse individual data points and add them to measurements table
             
-        print "   - adding {0} data points.".format(len(data))
+        print("   - adding {0} data points.".format(len(data)))
         timing_start = time.clock()
         
         mid = self.h5dataset.Measurement.get_next_id('MeasureID')
         
         # Get list of column ids to iterate over
-        col_ids = range(len(data.columns))
+        col_ids = list(range(len(data.columns)))
         
         # remove mask column from list, if present/given
         mask_col = kwargs.pop('mask_col', None)
@@ -481,7 +481,7 @@ class Parser(BaseParser):
                              Explanation=convert_string_list(kwargs.pop('DataTypeExplanations', '[]')))
 
         # Remove any undefined DataType descriptors (ones that were not specified in XML file)
-        for k,v in datatype_info.items():
+        for k,v in list(datatype_info.items()):
             if len(v) == 0:
                 del datatype_info[k]
 
@@ -489,18 +489,18 @@ class Parser(BaseParser):
             datatype_info['Name'] = ['Value' for m in range(ncols)]
 
         # Get or create the DataTypeIDs
-        for ix in xrange(ncols):
+        for ix in range(ncols):
             # For each column, create the keyword argument list to pass.
             dt_kwargs = dict()
-            for k,v in datatype_info.items():
+            for k,v in list(datatype_info.items()):
                 dt_kwargs[k] = v[ix]
 
             # Now find ID of the DataType or create new datatype in table.
             try:
                 datatypeid[ix] = self.h5dataset.get_datatypeid(**dt_kwargs)
             except ValueError as e:
-                print "debug: {0}".format(e)
-                print "adding new Datatype to DataType table in file"
+                print("debug: {0}".format(e))
+                print("adding new Datatype to DataType table in file")
                 datatypeid[ix] = self.h5datastore.DataType.add(**dt_kwargs)
 
         # ---------------------------------------------------------------------
@@ -524,35 +524,35 @@ class Parser(BaseParser):
             SensorType = convert_string_list(SensorType)
             SensorType = strip_quotes(SensorType)
         except:
-            SensorType = [defaults['SensorType'] for n in xrange(ncols)]
+            SensorType = [defaults['SensorType'] for n in range(ncols)]
 
         SensorCoordX = kwargs.pop('SensorCoordX', None)
         try:
             SensorCoordX = convert_string_list(SensorCoordX)  
             SensorCoordX = convert_to_number(SensorCoordX)
         except:
-            SensorCoordX = [defaults['SensorCoordX'] for n in xrange(ncols)]
+            SensorCoordX = [defaults['SensorCoordX'] for n in range(ncols)]
 
         SensorCoordY = kwargs.pop('SensorCoordY', None)
         try:
             SensorCoordY = convert_string_list(SensorCoordY)
             SensorCoordY = convert_to_number(SensorCoordY)
         except:
-            SensorCoordY = [defaults['SensorCoordY'] for n in xrange(ncols)]
+            SensorCoordY = [defaults['SensorCoordY'] for n in range(ncols)]
 
         SensorCoordZ = kwargs.pop('SensorCoordZ', None)
         try:
             SensorCoordZ = convert_string_list(SensorCoordZ)
             SensorCoordZ = convert_to_number(SensorCoordZ)
         except:
-            SensorCoordZ = [defaults['SensorCoordZ'] for n in xrange(ncols)]
+            SensorCoordZ = [defaults['SensorCoordZ'] for n in range(ncols)]
         
         SensorName = kwargs.pop('SensorName', None)
         try:
             SensorName = convert_string_list(SensorName)
             SensorName = strip_quotes(SensorName)
         except:
-            SensorName = [defaults['SensorName'] for n in xrange(ncols)]
+            SensorName = [defaults['SensorName'] for n in range(ncols)]
 
             
 
@@ -563,7 +563,7 @@ class Parser(BaseParser):
         try:
             SensorID = convert_to_number(SensorID)
         except:
-            SensorID = range(1,ncols+1)   # we use 1-based indexing for SensorID, most intuitive...
+            SensorID = list(range(1,ncols+1))   # we use 1-based indexing for SensorID, most intuitive...
                                           # If 0-based indexing is wanted, IDs can be specified in XML file.
 
 
@@ -578,7 +578,7 @@ class Parser(BaseParser):
 
             # Add all Sensors to Sensors table
             added = 0
-            for id in xrange(ncols):
+            for id in range(ncols):
                 sid = SensorID[id]
                 self.h5dataset.Sensor.add(SensorID=sid,
                                           SensorName=SensorName[id],
@@ -589,7 +589,7 @@ class Parser(BaseParser):
                                           flush=False)
                 added += 1
             self.h5dataset.h5file.flush()
-            print "   - Added {0} sensors to SensorEntity table".format(added)
+            print("   - Added {0} sensors to SensorEntity table".format(added))
 
         elif nsensors > 0:
             # if yes:
@@ -597,7 +597,7 @@ class Parser(BaseParser):
             # Check that each Sensor is present and correctly named
     
             added = 0
-            for id in xrange(ncols):
+            for id in range(ncols):
                 sid = SensorID[id]
                 r = self.h5dataset.group.Sensor.read_where('SensorID=={0}'.format(sid))
                 
@@ -621,15 +621,15 @@ class Parser(BaseParser):
             self.h5dataset.h5file.flush()
                     
             if added >= 1:
-                print "   - Added {0} sensors to SensorEntity table".format(added)    
+                print("   - Added {0} sensors to SensorEntity table".format(added))    
             else:
-                print "   - All Sensors are present in SensorEntity table."
+                print("   - All Sensors are present in SensorEntity table.")
 
-        print " "
+        print(" ")
 
 
         # iterate over the rows
-        for ix in xrange(len(data)):
+        for ix in range(len(data)):
             
             # -----------------------------------------------------------------
             # Parse measurement time
@@ -642,7 +642,7 @@ class Parser(BaseParser):
             try:
                 timestamp = self.h5dataset.get_timestamp(mtime)
             except:
-                print 'COULD NOT CONVERT TIME TO TIMESTAMP ({0}), skipping...'.format(mtime)
+                print('COULD NOT CONVERT TIME TO TIMESTAMP ({0}), skipping...'.format(mtime))
                 continue
             
             # -----------------------------------------------------------------
@@ -719,7 +719,7 @@ class Parser(BaseParser):
         # Flush Measurement table
         self.h5dataset.Measurement.node.flush()
         
-        print "   - Timing info: {0:.2f} s".format((time.clock() - timing_start))
+        print("   - Timing info: {0:.2f} s".format((time.clock() - timing_start)))
         self.h5dataset.DataFile.set_import_complete(file_id, True)
         self.h5dataset.h5file.flush()
         

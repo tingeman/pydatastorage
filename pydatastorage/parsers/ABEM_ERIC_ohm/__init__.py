@@ -12,7 +12,7 @@ import time
 
 from pydatastorage.parsers import BaseParser
 
-import ERT_data
+from . import ERT_data
 
 
 class InCompleteParseError(Exception):
@@ -23,12 +23,12 @@ class Parser(BaseParser):
     name = "ABEM_ERIC_ohm"
     
     def parse(self, eZ_file=None, eWP_file=None, config_path=None, **kwargs):
-        print "-"*80
-        print "{0} parser invoked.".format(self.name)
-        print "-"*80
-        print "-- data path: {0}".format(self.data_path)
-        print "-- file patterns to match:", self.file_pattern_list
-        print "-- {0} files to process.".format(len(self.file_list))
+        print("-"*80)
+        print("{0} parser invoked.".format(self.name))
+        print("-"*80)
+        print("-- data path: {0}".format(self.data_path))
+        print("-- file patterns to match:", self.file_pattern_list)
+        print("-- {0} files to process.".format(len(self.file_list)))
         
         # Allow for limiting the number of files processed
         max_file_count = kwargs.pop('max_file_count', None)
@@ -97,7 +97,7 @@ class Parser(BaseParser):
                                           flush=False)
                 added += 1
             self.h5dataset.h5file.flush()
-            print "-- Added {0} electrodes to SensorEntity table".format(added)
+            print("-- Added {0} electrodes to SensorEntity table".format(added))
             
         elif nsensors > 0:
         # if yes:
@@ -117,9 +117,9 @@ class Parser(BaseParser):
                         np.allclose(r[0]['CoordZ'], e['Z'])):
                     raise ValueError('SensorsEntities do not match Electrodes. Aborting!') 
             
-            print "-- All electrodes present in SensorEntity table." 
+            print("-- All electrodes present in SensorEntity table.") 
 
-        print " "
+        print(" ")
         
         fx = 0
         filecount = 0
@@ -174,15 +174,15 @@ class Parser(BaseParser):
                 # and reached.
                 break
                 
-        print "Finished parsing... {0} of {1} files added.".format(filecount,
-                                                            len(self.file_list))
+        print("Finished parsing... {0} of {1} files added.".format(filecount,
+                                                            len(self.file_list)))
         return True # If parsing of file was successful
                     # otherwise return false or raise an exception...
                     # Consider rolling back any committed changes, before returning
                     # from a failing parse call...
     
     def parse_file(self, filename, **kwargs):
-        print "   Parsing file: {0}".format(filename)
+        print("   Parsing file: {0}".format(filename))
         
         # ---------------------------------------------------------------------
         # Get the timezone designator from the xml tag
@@ -232,8 +232,8 @@ class Parser(BaseParser):
         if ohm_file.status == 'incomplete':
             # The file did not parse correctly, write to screen and
             # return without success.
-            print 'Parsing of the data set was incomplete!'
-            print 'Aborting file {0}'.format(relative_file)
+            print('Parsing of the data set was incomplete!')
+            print('Aborting file {0}'.format(relative_file))
             return False
                                           
         # Correct for a few cases where both protocols were collected
@@ -264,10 +264,10 @@ class Parser(BaseParser):
                     'MaxCycles':      'Stacks'}
         
         # Iterate over items in cfg dict
-        for k,v in cfg.items():
-            if k in cfg_info.keys():
+        for k,v in list(cfg.items()):
+            if k in list(cfg_info.keys()):
                 # If this is one we have chosen to store, add it to list
-                if isinstance(v, (str, unicode)):
+                if isinstance(v, str):
                     base_ps.append(dict(Name=k, Value=v))
                 else:
                     DataTypeID = self.h5dataset.get_datatypeid(Name=cfg_info[k])
@@ -310,8 +310,8 @@ class Parser(BaseParser):
             kwgs['FileID'] = file_id
             sid = self.h5dataset.TimeSlice.add(**kwgs)
             
-            print "   - adding {0} data points.".format(len(ohm_file.data[snum])),
-            print " Timing info: ",
+            print("   - adding {0} data points.".format(len(ohm_file.data[snum])), end=' ')
+            print(" Timing info: ", end=' ')
             timing_start = time.clock()
             # -----------------------------------------------------------------
             # Add the quadrupole data to table
@@ -363,7 +363,7 @@ class Parser(BaseParser):
 
             # Now flush the table!
             self.h5dataset.Quadrupole.node.flush()
-            print "Quadrupoles: {0:.2f} s, ".format((time.clock() - timing_start)),
+            print("Quadrupoles: {0:.2f} s, ".format((time.clock() - timing_start)), end=' ')
             timing_start = time.clock()
             
             # -----------------------------------------------------------------
@@ -445,7 +445,7 @@ class Parser(BaseParser):
             # Flush Measurement table
             self.h5dataset.Measurement.node.flush()
             
-            print "Measurements: {0:.2f} s".format((time.clock() - timing_start))
+            print("Measurements: {0:.2f} s".format((time.clock() - timing_start)))
         self.h5dataset.DataFile.set_import_complete(file_id, True)
         self.h5dataset.h5file.flush()
         

@@ -1,4 +1,4 @@
-from __future__ import absolute_import
+
 import unittest
 import os
 import os.path
@@ -68,9 +68,9 @@ def module_path():
     """Return the path of the current module (filename is stripped away)"""
     def ensure_unicode(s):
         """ensure that string is unicode"""
-        if not isinstance(s, unicode):
+        if not isinstance(s, str):
             encoding = sys.getfilesystemencoding()
-            s = unicode(s, encoding)
+            s = str(s, encoding)
         return s
             
     def we_are_frozen():
@@ -153,9 +153,9 @@ class CreateTimeLapseDatasetTestCase(unittest.TestCase):
         # Check its properties
         self.assertIsInstance(tl1, h5io.timelapse.TimeLapseDataSet)
         self.assertIsNotNone(tl1.group)
-        self.assertEquals(tl1.group._v_pathname, '/'.join([pathname, tl1_name]))
-        self.assertEquals(tl1.group._v_name, tl1_name)
-        self.assertEquals(tl1.group._v_title, tl1_title)
+        self.assertEqual(tl1.group._v_pathname, '/'.join([pathname, tl1_name]))
+        self.assertEqual(tl1.group._v_name, tl1_name)
+        self.assertEqual(tl1.group._v_title, tl1_title)
         for t in tables:
             self.assertTrue(t in tl1.group._v_children)
         
@@ -174,9 +174,9 @@ class CreateTimeLapseDatasetTestCase(unittest.TestCase):
         # Check its properties
         self.assertIsInstance(tl2, h5io.timelapse.TimeLapseDataSet)
         self.assertIsNotNone(tl2.group)
-        self.assertEquals(tl2.group._v_pathname, '/'.join([pathname, tl2_name]))
-        self.assertEquals(tl2.group._v_name, tl2_name)
-        self.assertEquals(tl2.group._v_title, tl2_title)
+        self.assertEqual(tl2.group._v_pathname, '/'.join([pathname, tl2_name]))
+        self.assertEqual(tl2.group._v_name, tl2_name)
+        self.assertEqual(tl2.group._v_title, tl2_title)
         for t in tables:
             self.assertTrue(t in tl1.group._v_children)
 
@@ -188,12 +188,12 @@ class CreateTimeLapseDatasetTestCase(unittest.TestCase):
         # Check that it is properly opened
         self.assertIsInstance(tl3, h5io.timelapse.TimeLapseDataSet)
         self.assertIsNotNone(tl3.group)
-        self.assertEquals(tl3.group._v_pathname, '/'.join([pathname, tl1_name]))
-        self.assertEquals(tl3.group._v_name, tl1_name)
-        self.assertEquals(tl3.group._v_title, tl1_title)
+        self.assertEqual(tl3.group._v_pathname, '/'.join([pathname, tl1_name]))
+        self.assertEqual(tl3.group._v_name, tl1_name)
+        self.assertEqual(tl3.group._v_title, tl1_title)
         
         # additional tests:
-        self.assertEquals(tl3.title, tl1_title)
+        self.assertEqual(tl3.title, tl1_title)
         self.assertIsInstance(tl3.timeepoch, dt.datetime)
 
         
@@ -227,7 +227,7 @@ class TimeLapseTablesTestCase(unittest.TestCase):
         self.tl.ParameterString.clear() # remove all rows
         
         # Test that it is empty:
-        self.assertEquals(len(self.tl.Sensor), 0)
+        self.assertEqual(len(self.tl.Sensor), 0)
         
         # Add a slice
         sdata = dict(SliceID = 0,
@@ -235,22 +235,22 @@ class TimeLapseTablesTestCase(unittest.TestCase):
                      ParameterSetID = -1)
         
         sid = self.tl.TimeSlice.add(**sdata)
-        self.assertEquals(sid, 0) # SliceID returned is correct
-        self.assertEquals(len(self.tl.TimeSlice), 1) # Table has now one row
-        self.assertEquals(len(self.tl.TimeSlice.node.cols._v_colnames), 3) # The column count is correct
+        self.assertEqual(sid, 0) # SliceID returned is correct
+        self.assertEqual(len(self.tl.TimeSlice), 1) # Table has now one row
+        self.assertEqual(len(self.tl.TimeSlice.node.cols._v_colnames), 3) # The column count is correct
          
         # Add again, raises ValueError, because SliceID must be unique
-        with self.assertRaisesRegexp(ValueError, 'SliceID'):
+        with self.assertRaisesRegex(ValueError, 'SliceID'):
             sid = self.tl.TimeSlice.add(**sdata)
         
         # Add again, this time without specifying a SliceID
         sdata.pop('SliceID')
         sid = self.tl.TimeSlice.add(**sdata)
-        self.assertEquals(sid, 1) # SliceID returned next available integer
+        self.assertEqual(sid, 1) # SliceID returned next available integer
         
         # Add again, this time with a ParameterSetID that does not exist
         sdata['ParameterSetID'] = 0
-        with self.assertRaisesRegexp(ValueError, 'ParameterSetID'):
+        with self.assertRaisesRegex(ValueError, 'ParameterSetID'):
             sid = self.tl.TimeSlice.add(**sdata)
         
         # Add a parameter
@@ -259,11 +259,11 @@ class TimeLapseTablesTestCase(unittest.TestCase):
                       Value = 'TestString')
 
         psid = self.tl.ParameterString.add(**psdata)
-        self.assertEquals(psid, 0)
+        self.assertEqual(psid, 0)
         
         # Add again, now the ParameterSetID does exist
         sid = self.tl.TimeSlice.add(**sdata)
-        self.assertEquals(sid, 2) # SliceID returned next available integer
+        self.assertEqual(sid, 2) # SliceID returned next available integer
         
         
     def test_measurement_add(self):
@@ -274,8 +274,8 @@ class TimeLapseTablesTestCase(unittest.TestCase):
         self.tl.Measurement.clear() # remove all rows
         
         # Test that they are empty:
-        self.assertEquals(len(self.tl.TimeSlice), 0)
-        self.assertEquals(len(self.tl.Measurement), 0)
+        self.assertEqual(len(self.tl.TimeSlice), 0)
+        self.assertEqual(len(self.tl.Measurement), 0)
         
         # data to add to measurement table
         mdata = dict(
@@ -289,7 +289,7 @@ class TimeLapseTablesTestCase(unittest.TestCase):
                     SeqNum = 0)
         
         # Adding fails because we have no TimeSlice with SliceID 0 (default)
-        with self.assertRaisesRegexp(ValueError,'SliceID'):
+        with self.assertRaisesRegex(ValueError,'SliceID'):
             mid = self.tl.Measurement.add(**mdata)
         
         # Add a TimeSlice
@@ -300,7 +300,7 @@ class TimeLapseTablesTestCase(unittest.TestCase):
         slid = self.tl.TimeSlice.add(**sldata)
         
         # Adding measurement should fail, because we have no sensor with ID 0
-        with self.assertRaisesRegexp(ValueError,'SensorID'):
+        with self.assertRaisesRegex(ValueError,'SensorID'):
             mid = self.tl.Measurement.add(**mdata)
         
         # data to add to Sensor table
@@ -336,7 +336,7 @@ class TimeLapseTablesTestCase(unittest.TestCase):
                    SliceID = 0)
         
         # Adding fails as we have no TimeSlice with ID 0
-        with self.assertRaisesRegexp(ValueError, 'SliceID'):
+        with self.assertRaisesRegex(ValueError, 'SliceID'):
             sid = self.tl.SensorProperty.add(**spdata)
         
         # Use default (no SliceID) and try again
@@ -358,9 +358,9 @@ class TimeLapseTablesTestCase(unittest.TestCase):
         
         # Now add again a Sensor Property
         sid = self.tl.SensorProperty.add(**spdata)
-        self.assertEquals(sid, 0) # SensorID returned is correct
-        self.assertEquals(len(self.tl.SensorProperty), 1) # Table has now one row
-        self.assertEquals(len(self.tl.SensorProperty.node.cols._v_colnames), 8) # The column count is correct
+        self.assertEqual(sid, 0) # SensorID returned is correct
+        self.assertEqual(len(self.tl.SensorProperty), 1) # Table has now one row
+        self.assertEqual(len(self.tl.SensorProperty.node.cols._v_colnames), 8) # The column count is correct
 
         
 class TemplateTestCase(unittest.TestCase):

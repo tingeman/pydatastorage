@@ -1,12 +1,12 @@
 from tables import *
 import pdb
 
-from bases import BaseTable, BaseTimeStampedTable
-from timeseries import TimeSeriesDataSet
-from timeseries import SeriesMeasurementTable, SensorEntityTable, \
+from .bases import BaseTable, BaseTimeStampedTable
+from .timeseries import TimeSeriesDataSet
+from .timeseries import SeriesMeasurementTable, SensorEntityTable, \
                        ParameterValueTable, ParameterStringTable, \
                        ParameterSetWrapper, DataFileTable
-from timeseries import SensorPropertyTable as SeriesSensorPropertyTable
+from .timeseries import SensorPropertyTable as SeriesSensorPropertyTable
 
 
 #------------------------------------------------------------------------------

@@ -115,7 +115,7 @@ class H5ERTTimeLapseGroup(H5TimeLapseGroup):
                                                              M_ID, N_ID)
         elif A_ID is None or B_ID is None or M_ID is None or N_ID is None:
             # if individual electrodes are not given, create them
-            A_ID, B_ID, M_ID, N_ID = map(int, QuadrupoleKey.split(';'))
+            A_ID, B_ID, M_ID, N_ID = list(map(int, QuadrupoleKey.split(';')))
             
         # Check if the QuadrupoleKey already exists... if it does return the ID
         QuadrupoleID = None

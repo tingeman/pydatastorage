@@ -23,9 +23,9 @@ def module_path():
     """Return the path of the current module (filename is stripped away)"""
     def ensure_unicode(s):
         """ensure that string is unicode"""
-        if not isinstance(s, unicode):
+        if not isinstance(s, str):
             encoding = sys.getfilesystemencoding()
-            s = unicode(s, encoding)
+            s = str(s, encoding)
         return s
             
     def we_are_frozen():
@@ -75,7 +75,7 @@ def plot_individual_electrodes(dataset, limits):
     else:
         is_date = True
     
-    if isinstance(limits[0], (str, unicode, dt.datetime, dt.date)):
+    if isinstance(limits[0], (str, dt.datetime, dt.date)):
         # If limits do not contain timestamps, convert...
         limits = ensure_datetime(limits, is_date, epoch.tzinfo)
         limits = timestamp_limits(limits, dataset)
@@ -95,7 +95,7 @@ def plot_individual_electrodes(dataset, limits):
     for eid in np.unique(etest.SensorID):
         ids = etest.SensorID == eid
         y = np.array(etest.Value[ids].values)/1000 # Do it in kOhms
-        x = [dataset.get_time(long(d)) for d in etest.TimeStamp[ids]]
+        x = [dataset.get_time(int(d)) for d in etest.TimeStamp[ids]]
         x = date2num(x)
         
         # if no data in series
@@ -127,7 +127,7 @@ def plot_percentiles(dataset, limits):
     else:
         is_date = True
     
-    if isinstance(limits[0], (str, unicode, dt.datetime, dt.date)):
+    if isinstance(limits[0], (str, dt.datetime, dt.date)):
         # If limits do not contain timestamps, convert...
         limits = ensure_datetime(limits, is_date, epoch.tzinfo)
         limits = timestamp_limits(limits, dataset)
@@ -149,7 +149,7 @@ def plot_percentiles(dataset, limits):
             # convenient to use the "for" loop formulation.
             
             # add the timestamp (converted to datetime)
-            x.append(dataset.get_time(long(row['TimeStamp'])))
+            x.append(dataset.get_time(int(row['TimeStamp'])))
             # add the resistance value in kOhms
             y = np.array(etest.Value[etest.SliceID == sid].values)/1000
             # add the percentiles
@@ -319,12 +319,12 @@ def ensure_datetime(value, is_date=False, tzinfo=dateutil.tz.tzutc()):
     
     # make sure value is iterable
     is_single_value = False
-    if (isinstance(value, (str, unicode)) or not hasattr(value, '__iter__')):
+    if (isinstance(value, str) or not hasattr(value, '__iter__')):
         value = [value]
         is_single_value = True
 
     for ix, v in enumerate(value):
-        if isinstance(v, (str, unicode)):
+        if isinstance(v, str):
             # This a string, convert to datetime
             v = dateutil.parser.parse(v, yearfirst=True, dayfirst=True)
         else:

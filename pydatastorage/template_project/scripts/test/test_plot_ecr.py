@@ -1,4 +1,4 @@
-from __future__ import absolute_import
+
 import unittest
 import os
 import os.path
@@ -72,9 +72,9 @@ def module_path():
     """Return the path of the current module (filename is stripped away)"""
     def ensure_unicode(s):
         """ensure that string is unicode"""
-        if not isinstance(s, unicode):
+        if not isinstance(s, str):
             encoding = sys.getfilesystemencoding()
-            s = unicode(s, encoding)
+            s = str(s, encoding)
         return s
             
     def we_are_frozen():
@@ -135,7 +135,7 @@ class TimeFunctionsTestCase(unittest.TestCase):
         
         for iv, v in enumerate(values):
             result = plot_ecr_data.ensure_datetime(v, is_date[iv], tz_info[iv])
-            self.assertEquals(result, expected[iv])
+            self.assertEqual(result, expected[iv])
             
     def test_period2lim(self):
         """Is period converted correctly to list of datetime/date objects?"""
@@ -163,8 +163,8 @@ class TimeFunctionsTestCase(unittest.TestCase):
                     expected[ix]]
             elim = sorted(elim)
             
-            self.assertEquals(lim[0], elim[0])
-            self.assertEquals(lim[1], elim[1])
+            self.assertEqual(lim[0], elim[0])
+            self.assertEqual(lim[1], elim[1])
         
         # Test months
         expected = [plot_ecr_data.ensure_datetime('2000-02-01', is_date=True),
@@ -181,8 +181,8 @@ class TimeFunctionsTestCase(unittest.TestCase):
                     expected[ix]]
             elim = sorted(elim)
             
-            self.assertEquals(lim[0], elim[0])
-            self.assertEquals(lim[1], elim[1])
+            self.assertEqual(lim[0], elim[0])
+            self.assertEqual(lim[1], elim[1])
 
         # Test weeks
         expected = [plot_ecr_data.ensure_datetime('2000-01-08', is_date=True),
@@ -199,8 +199,8 @@ class TimeFunctionsTestCase(unittest.TestCase):
                     expected[ix]]
             elim = sorted(elim)
             
-            self.assertEquals(lim[0], elim[0])
-            self.assertEquals(lim[1], elim[1])
+            self.assertEqual(lim[0], elim[0])
+            self.assertEqual(lim[1], elim[1])
             
     def test_timestamp_limits(self):
         filename = 'ILU-ERT-01.h5'

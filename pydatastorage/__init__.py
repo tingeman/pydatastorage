@@ -34,9 +34,9 @@ def module_path():
     """Return the path of the current module (filename is stripped away)"""
     def ensure_unicode(s):
         """ensure that string is unicode"""
-        if not isinstance(s, unicode):
+        if not isinstance(s, str):
             encoding = sys.getfilesystemencoding()
-            s = unicode(s, encoding)
+            s = str(s, encoding)
         return s
             
     def we_are_frozen():
@@ -53,17 +53,17 @@ settings_file = os.path.join(module_path(), 'settings.xml')
 
 
 def run_auto_process(deffile=None):
-    import config
-    import tag_processors
+    from . import config
+    from . import tag_processors
     
     # iterate over xml files in the xmldefdir
-    print '-'*80
+    print('-'*80)
     
     deffiles = []
     
     if not deffile:
         deffiles = glob.iglob(os.path.join(config.SETTINGS.paths.xmldefdir, '*.xml'))
-    elif isinstance(deffile, (str, unicode)):
+    elif isinstance(deffile, str):
         deffiles = glob.iglob(os.path.join(config.SETTINGS.paths.xmldefdir, deffile))
     else:
         try:
@@ -72,17 +72,17 @@ def run_auto_process(deffile=None):
             pass
   
     for fname in deffiles:
-        print fname
+        print(fname)
         # read xml file
         myxml = etree.parse(fname)
         xmlroot = myxml.getroot()
         try:
             dsp = tag_processors.DataStorageTagProcessor(xmlroot, SETTINGS=config.SETTINGS)
         except NotImplementedError as e:
-            print "!!! Exception Caught: {0}".format(e)
+            print("!!! Exception Caught: {0}".format(e))
             
             
-        print '-'*80
+        print('-'*80)
  
 
 def setup_project(path):
@@ -93,9 +93,9 @@ def setup_project(path):
     
     for root, dirs, files in os.walk(path):  
         for this in dirs:  
-            os.chmod(os.path.join(root, this), 0777)
+            os.chmod(os.path.join(root, this), 0o777)
         for this in files:
-            os.chmod(os.path.join(root, this), 0777)
+            os.chmod(os.path.join(root, this), 0o777)
     
     # update setting.xml file
     xml_filename = os.path.join(path, 'settings.xml')

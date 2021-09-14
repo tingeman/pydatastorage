@@ -5,7 +5,7 @@ import datetime as dt
 import dateutil.parser
 import tables
 
-import datastore
+from . import datastore
     
 #------------------------------------------------------------------------------
 # PyDatastorage abstract BaseTable definitions
@@ -92,7 +92,7 @@ class BaseTable(object):
                 new_descr.update(cls._description)
         
         # Remove any keys with value None from the final dict.
-        for k, v in new_descr.items():
+        for k, v in list(new_descr.items()):
             if v is None:
                 new_descr.pop(k)
         
@@ -126,7 +126,7 @@ class BaseTable(object):
         # add fixture date if available
         if hasattr(self,'_fixture') and self._fixture:
             for r in self._fixture:
-                kwargs = dict(zip(self.node.cols._v_colnames, r))
+                kwargs = dict(list(zip(self.node.cols._v_colnames, r)))
                 self.add(**kwargs)
         
         # Create any index specified
@@ -192,7 +192,7 @@ class BaseTable(object):
         else:
             return row
         
-        if isinstance(self._add_returns, (str, unicode)):
+        if isinstance(self._add_returns, str):
             return kwargs[self._add_returns]
         else:
             return self._add_returns
@@ -235,7 +235,7 @@ class BaseTable(object):
         """
         
         # create the where condition
-        if isinstance(value, (str, unicode)):
+        if isinstance(value, str):
             condition = '{0} == "{1}"'.format(key, value)
         else:
             condition = '{0} == {1}'.format(key, value)
@@ -464,7 +464,7 @@ class BaseGroup(object):
         
         # First handle any existing children by iterating over all the 
         # children of the group
-        for cname, child in self.group._v_children.items():
+        for cname, child in list(self.group._v_children.items()):
             if 'type' in child._v_attrs:
                 # If the child has a type attribute...
                 dataset_type = child._v_attrs['type']
@@ -478,7 +478,7 @@ class BaseGroup(object):
 
         # Now handle anything in _nodes attribute which is not already
         # instantiated
-        for clsname, cls in self._nodes.items():
+        for clsname, cls in list(self._nodes.items()):
             if not hasattr(self, clsname):
                 # Instantiate, if the attribute does not already exist.
                 setattr(self, clsname, cls(group=self.group, parent=self))
@@ -533,9 +533,8 @@ class BaseDataSetMetaClass(type):
         return newclass
         
         
-class BaseDataSet(object):
+class BaseDataSet(object, metaclass=BaseDataSetMetaClass):
     """Defines and creates/opens a TimeSeriesDataSet."""
-    __metaclass__ = BaseDataSetMetaClass
     _type = 'BaseDataSet' # Describes the type of data set
     _tables = dict() # holds name and class of the tables of the dataset as
                      # key value pairs.
@@ -621,7 +620,7 @@ class BaseDataSet(object):
             self._type = self.__class__.__name__
         
         if timeepoch is not None:
-            if isinstance(timeepoch, (str, unicode)):
+            if isinstance(timeepoch, str):
                 self.timeepoch = dateutil.parser.parse(timeepoch)
             elif isinstance(timeepoch, dt.datetime):
                 self.timeepoch = timeepoch
@@ -678,7 +677,7 @@ class BaseDataSet(object):
             else:
                 self.timeunit = self.group._v_attrs['timeunit']
 
-            for n, t in self._tables.items():
+            for n, t in list(self._tables.items()):
                 setattr(self, n, t(group=self.group, parent=self))
         else:
             raise IOError('The group does not exist and could not be created!')
@@ -754,11 +753,11 @@ class BaseDataSet(object):
         def _get_timestamp(datetime):
             # convert dt.datetime object to timestamp
             ts = (datetime-self.timeepoch).total_seconds()
-            return long(ts*self._timeunit_multiplier[self.timeunit])
+            return int(ts*self._timeunit_multiplier[self.timeunit])
         
         iterable = True
         
-        if isinstance(datetime, (str, unicode)):
+        if isinstance(datetime, str):
             # parse string to datetime object
             datetime = [dateutil.parser.parse(datetime)]
             iterable=False
@@ -768,7 +767,7 @@ class BaseDataSet(object):
             iterable = False
             
         timestamp = []
-        for ix in xrange(len(datetime)):
+        for ix in range(len(datetime)):
             datetime[ix] = _get_timestamp(datetime[ix])
             
         if iterable:    
@@ -819,7 +818,7 @@ class BaseDataSet(object):
         
         iterable = True
         
-        if isinstance(timestamp, (str, unicode)):
+        if isinstance(timestamp, str):
             # parse string to datetime object
             timestamp = [timestamp]
             iterable=False
@@ -828,8 +827,8 @@ class BaseDataSet(object):
             timestamp = [timestamp]
             iterable = False
             
-        for ix in xrange(len(timestamp)):
-            timestamp[ix] = _get_time(long(timestamp[ix]))
+        for ix in range(len(timestamp)):
+            timestamp[ix] = _get_time(int(timestamp[ix]))
             
         if iterable:    
             return timestamp

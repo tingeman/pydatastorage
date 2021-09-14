@@ -1,9 +1,9 @@
-from datastore import DataStore
-from timeseries import TimeSeriesDataSet
-from timelapse import TimeLapseDataSet
-from ert_timelapse import ERTTimeLapseDataSet
+from .datastore import DataStore
+from .timeseries import TimeSeriesDataSet
+from .timelapse import TimeLapseDataSet
+from .ert_timelapse import ERTTimeLapseDataSet
 
-from bases import DataSetRegistry
+from .bases import DataSetRegistry
 
 # This dictionary is used for chosing what type of dataset to handle.
 # It should be adapted to allow extension by plugin functionality.

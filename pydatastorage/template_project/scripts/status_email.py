@@ -26,7 +26,7 @@ def create_body(DataSet, limits):
     
     start, end = limits
     
-    if isinstance(limits[0], (str, unicode, dt.datetime, dt.date)):
+    if isinstance(limits[0], (str, dt.datetime, dt.date)):
         # If limits do not contain timestamps, convert...
         limits = ensure_datetime(limits, is_date, epoch.tzinfo)
         limits = timestamp_limits(limits, DataSet)
@@ -131,7 +131,7 @@ def send_mail(email_list, subject, body, send=True):
         s.sendmail(sender,msg['To'], text)
         s.quit()   
     else:
-        print text
+        print(text)
 
       
 # -----------------------------------------------------------------------------
@@ -234,12 +234,12 @@ def ensure_datetime(value, is_date=False, tzinfo=dateutil.tz.tzutc()):
     
     # make sure value is iterable
     is_single_value = False
-    if (isinstance(value, (str, unicode)) or not hasattr(value, '__iter__')):
+    if (isinstance(value, str) or not hasattr(value, '__iter__')):
         value = [value]
         is_single_value = True
 
     for ix, v in enumerate(value):
-        if isinstance(v, (str, unicode)):
+        if isinstance(v, str):
             # This a string, convert to datetime
             v = dateutil.parser.parse(v, yearfirst=True, dayfirst=True)
         else:
@@ -345,7 +345,7 @@ def main(*args):
         body += "\n\n"
 
             
-        for dsname in dstore.DataSets.group._v_children.keys():
+        for dsname in list(dstore.DataSets.group._v_children.keys()):
             body += create_body(dstore.DataSets.__dict__[dsname], limits)
     
     if args.recepients:
