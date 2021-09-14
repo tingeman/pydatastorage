@@ -1,0 +1,58 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Possibly make changes to structure, such that 
+		datastorage is root
+			
+			- may have <station> group
+			- has a <datasets> group
+				- may have any number of <timelapse> or <timeseries> groups (other types may be added)
+					- these may have any number of <instrument> child tags, defining
+					  the instruments used to collect the timelpase/-series
+			- may have a <deriveddatasets> group to hold f.ex. data combined from
+			  serveral timelapses/-series, like two HOBOs forming one borehole
+			  or daily data derived from averages of a raw data set.
+			  Should they be located here, or somewhere else, like in a group 
+			  below the dataset in question?
+-->
+
+<datastorage>
+	<h5filename>%datadir%/test1.h5</h5filename>
+	<h5filetitle>Datastorage for testing</h5filetitle>
+	<station>
+		<name>Test</name>
+		<location>Testing</location>
+		<coordinates>
+			<latitude></latitude>
+			<longitude></longitude>
+			<elevation></elevation>
+			<srid></srid>
+		</coordinates>	
+		<note></note>
+	</station>
+
+	<datasets>	
+		<TimeSeries>
+			<name>data1</name>
+			<description></description>
+			<timeepoch>2000-01-01 00:00:00+00:00</timeepoch>
+			<timeunit>s</timeunit>
+			<SRID>EPSG:32622</SRID>
+			<parser>
+				<parser_name>delimited_text</parser_name>
+				<data_path>%datadir%</data_path>
+				<file_pattern>data1.txt</file_pattern>
+				<timezone>-03:00</timezone>   <!-- The timezone of times in the datafiles -->
+			</parser>
+
+			<instrument>
+				<id></id>
+				<name></name>
+				<type>No instrument</type>
+				<serial></serial>
+				<comment></comment>
+			</instrument>
+			<!-- There may be multiple instrument definitions -->
+			
+		</TimeSeries>
+	</datasets>
+</datastorage>

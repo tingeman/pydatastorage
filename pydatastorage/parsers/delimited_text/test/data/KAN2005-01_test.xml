@@ -1,0 +1,117 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Possibly make changes to structure, such that 
+		datastorage is root
+			
+			- may have <station> group
+			- has a <datasets> group
+				- may have any number of <timelapse> or <timeseries> groups (other types may be added)
+					- these may have any number of <instrument> child tags, defining
+					  the instruments used to collect the timelpase/-series
+			- may have a <deriveddatasets> group to hold f.ex. data combined from
+			  serveral timelapses/-series, like two HOBOs forming one borehole
+			  or daily data derived from averages of a raw data set.
+			  Should they be located here, or somewhere else, like in a group 
+			  below the dataset in question?
+-->
+
+<datastorage>
+	<h5filename>%datadir%/KAN2005-01.h5</h5filename>
+	<h5filetitle>Datastorage for testing</h5filetitle>
+	<station>
+		<name>KAN2005-01</name>
+		<location>Kangerlussuaq</location>
+		<coordinates>
+			<latitude></latitude>
+			<longitude></longitude>
+			<elevation></elevation>
+			<srid></srid>
+		</coordinates>	
+		<note></note>
+	</station>
+
+	<datasets>	
+		<TimeSeries>
+			<name>CampbellMeteoTable</name>
+			<description></description>
+			<timeepoch>2000-01-01 00:00:00+00:00</timeepoch>
+			<timeunit>s</timeunit>
+			<SRID>EPSG:32622</SRID>      <!-- UTM Zone 22N WGS84 -->
+			<parser>
+				<!-- Parser commands -->
+				<parser_name>delimited_text</parser_name>
+				<data_path>%datadir%/KAN-B2005-01_CR800_34953/</data_path>
+				<file_pattern>CR800_KAN2005-01_MeteoTable*.dat</file_pattern>
+				<timezone>+00:00</timezone>        <!-- The timezone of times in the datafiles -->
+				
+				<!-- Pandas.read_csv arguments -->
+				<delimiter>,</delimiter>
+				<usecols>[0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]</usecols>    <!-- Includes timestamp and all needed datacolumns -->
+				<skiprows>4</skiprows>             <!-- Skip the first N rows of the file (header) -->
+				<header></header>                  <!-- Don't use any header information, number the columns -->
+				<parse_dates>[0]</parse_dates>     <!-- Parse strings in first columns as datetime objects -->
+
+				<!-- Data definitions -->
+				<!-- Each list below, should have the same number of elements as the number of data columns read -->
+				<SensorName>[1, 2, 3, 4, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 5]</SensorName>
+				<SensorType>[BattV, T_panel, T_air, RH, 
+				             ThermoCouple, ThermoCouple, ThermoCouple, ThermoCouple, ThermoCouple, ThermoCouple, ThermoCouple, ThermoCouple, ThermoCouple, ThermoCouple, ThermoCouple, ThermoCouple, ThermoCouple, ThermoCouple,
+							 T_MUX]</SensorType>
+				<SensorCoordZ>[1.0, 1.0, 2.0, 2.0, 
+				              2.0, 1.0, -0.250, -0.00, -0.500, -0.750, -1.000, -1.500, -2.000, -2.500, -3.000, -4.000, -5.000, -6.750,
+                              1.0]</SensorCoordZ>
+				<DataTypeSymbols>[\deltaU, T, T, %, T, T, T, T, T, T, T, T, T, T, T, T, T, T, T]</DataTypeSymbols>
+				
+				
+			</parser>
+
+			<instrument>
+				<id></id>
+				<name>Campbell CR800</name>
+				<type>Campbell CR800</type>
+				<serial></serial>
+				<comment></comment>
+			</instrument>
+			<!-- There may be multiple instrument definitions -->
+		</TimeSeries>
+		
+		<TimeSeries>
+			<name>AgilentData</name>
+			<description></description>
+			<timeepoch>2000-01-01 00:00:00+00:00</timeepoch>
+			<timeunit>s</timeunit>
+			<SRID>EPSG:32622</SRID>      <!-- UTM Zone 22N WGS84 -->
+			<parser>
+				<!-- Parser commands -->
+				<parser_name>delimited_text</parser_name>
+				<data_path>%datadir%/KAN-B2005-01_Agilent/</data_path>
+				<file_pattern>*.txt</file_pattern>
+				<timezone>00:00</timezone>        <!-- The timezone of times in the datafiles (if not included in datetime column -->
+				
+				<!-- Pandas.read_csv arguments -->
+				<delimiter>;</delimiter>
+				<usecols>[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]</usecols>    <!-- Includes timestamp and all needed datacolumns -->
+				<skiprows>12</skiprows>             <!-- Skip the first N rows of the file (header) -->
+				<header></header>              <!-- Don't use any header information, number the columns -->
+				<parse_dates>[0]</parse_dates>     <!-- Parse strings in first columns as datetime objects -->
+				<na_values>[nan, NaN, NAN, ---]</na_values>
+
+				<!-- Data definitions -->
+				<!-- Each list below, should have the same number of elements as the number of data columns read. -->
+				<SensorName>[101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114]</SensorName>
+				<SensorType>[ThermoCouple, ThermoCouple, ThermoCouple, ThermoCouple, ThermoCouple, ThermoCouple, ThermoCouple, ThermoCouple, ThermoCouple, ThermoCouple, ThermoCouple, ThermoCouple, ThermoCouple, ThermoCouple]</SensorType>
+				<SensorCoordZ>[2.0, 1.0, -0.250, -0.00, -0.500, -0.750, -1.000, -1.500, -2.000, -2.500, -3.000, -4.000, -5.000, -6.750]</SensorCoordZ>
+				<DataTypeSymbols>[T, T, T, T, T, T, T, T, T, T, T, T, T, T]</DataTypeSymbols>
+			</parser>
+
+			<instrument>
+				<id></id>
+				<name>Agilent</name>
+				<type>Agilent</type>
+				<serial></serial>
+				<comment></comment>
+			</instrument>
+			<!-- There may be multiple instrument definitions -->
+		</TimeSeries>
+	</datasets>
+</datastorage>

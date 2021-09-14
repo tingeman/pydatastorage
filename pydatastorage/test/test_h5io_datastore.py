@@ -159,8 +159,8 @@ class CreateDataStoreTestCase(unittest.TestCase):
         for n in h5f._nodes:
             self.assertTrue(n in h5f.root._v_children)
         
-        # 18 rows in DataType table?
-        self.assertEquals(len(h5f.DataType), 18)
+        # 19 rows in DataType table?
+        self.assertEquals(len(h5f.DataType), 19)
         
         h5f.close()
         
@@ -189,8 +189,8 @@ class CreateDataStoreTestCase(unittest.TestCase):
         for n in h5f_2._nodes:
             self.assertTrue(n in h5f_2.root._v_children)
         
-        # 18 rows in DataType table?
-        self.assertEquals(len(h5f_2.DataType), 18)
+        # 19 rows in DataType table?
+        self.assertEquals(len(h5f_2.DataType), 19)
         
         # has test attribute?
         self.assertEquals(h5f_2.root._v_attrs['Test_attr'], 'Test')

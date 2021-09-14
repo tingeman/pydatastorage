@@ -64,16 +64,16 @@ def dict_to_etree(d):
     def _to_etree(d, root):
         if not d:
             pass
-        elif isinstance(d, basestring):
+        elif isinstance(d, (str, unicode)):
             root.text = d
         elif isinstance(d, dict):
             for k,v in d.items():
-                assert isinstance(k, basestring)
+                assert isinstance(k, (str, unicode))
                 if k.startswith('#'):
-                    assert k == '#text' and isinstance(v, basestring)
+                    assert k == '#text' and isinstance(v, (str, unicode))
                     root.text = v
                 elif k.startswith('@'):
-                    assert isinstance(v, basestring)
+                    assert isinstance(v, (str, unicode))
                     root.set(k[1:], v)
                 elif k == '!FileComment!':
                     # This is from inside a <!--    --> tag, and it will not
@@ -81,15 +81,15 @@ def dict_to_etree(d):
                     pass
                 elif isinstance(v, list):
                     for e in v:
-                        _to_etree(e, ET.SubElement(root, k))
+                        _to_etree(e, etree.SubElement(root, k))
                 else:
-                    _to_etree(v, ET.SubElement(root, k))
+                    _to_etree(v, etree.SubElement(root, k))
         else: assert d == 'invalid type'
     assert isinstance(d, dict) and len(d) == 1
     tag, body = next(iter(d.items()))
-    node = ET.Element(tag)
+    node = etree.Element(tag)
     _to_etree(body, node)
-    return ET.tostring(node)
+    return node
             
 def expand_variable(string, variable_dict):
     """Expand path variables enclosed in %variable% based on keys and values

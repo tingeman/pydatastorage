@@ -41,7 +41,8 @@ class DataTypeTable(BaseTable):
                         Explanation = StringCol(32, pos=4))
     
     _fixture = [
-        #ID, Name,          Symbol,            Unit,         Description 
+        #ID, Name,          Symbol,            Unit,         Description
+        (0,  u'Value',      u'VAL',            u'',          u'Unspecified value'),
         (1,  u'SP',         u'SP',             u'V',         u'SP'),
         (2,  u'rho_app',    u'\\rho_a',        u'\\Omega m', u'Apparent Resistivity value'),
         (3,  u'IP',         u'IP',             u'mV/V',      u'One IP window'),
@@ -92,7 +93,10 @@ def _get_datatypeid(h5file, **kwargs):
     conditions = []
     for c in cols:
         if c in kwargs:
-            conditions.append('({0}=="{1}")'.format(c, kwargs[c]))
+            if kwargs[c] != "":
+                # A bug in numexpr (which propagates into pytables) means
+                # that we cannot compare to an empty string!
+                conditions.append('({0}=="{1}")'.format(c, kwargs[c]))
     
     if not conditions:
         raise ValueError('Unknown keyword arguments passed!')
@@ -106,7 +110,14 @@ def _get_datatypeid(h5file, **kwargs):
     # more than one)
     if len(rows) == 0:
         raise ValueError('DataType with {0} does not exist.'.format(cond))
-    elif len(rows) > 1:
+    else:
+        # Here we should implement our own testing of empty strings
+        # so that if any of the kwargs contain empty strings
+        # any rows where these fields are not empty are deleted from the
+        # result.
+        pass
+    
+    if len(rows) > 1:
         raise ValueError('Several DataTypes match {0}.'.format(cond))
     
     return rows['DataTypeID'][0]
@@ -179,9 +190,9 @@ class DataStore(BaseGroup):
                     self.h5file.close()
         
         if os.path.exists(self.filename) and self.mode=='a':
-            self.h5file = openFile(self.filename, mode=self.mode)
+            self.h5file = open_file(self.filename, mode=self.mode)
         else:
-            self.h5file = openFile(self.filename, 
+            self.h5file = open_file(self.filename,
                                    mode=self.mode, 
                                    title=self._title)
             

@@ -202,7 +202,8 @@ class SensorEntityTable(BaseTable):
                         SensorType = StringCol(32, pos=2),
                         CoordX = Float64Col(pos=3, dflt=np.NaN),
                         CoordY = Float64Col(pos=4, dflt=np.NaN),
-                        CoordZ = Float64Col(pos=5, dflt=np.NaN))
+                        CoordZ = Float64Col(pos=5, dflt=np.NaN),
+                        SensorName = StringCol(32, pos=6, dflt=""))
     _add_returns = 'SensorID'
     
     def add(self, **kwargs):
@@ -596,9 +597,9 @@ class DataFileTable(BaseTable):
     
     def is_import_complete(self, FileID=None, FileName=None):
         if FileID is not None:
-            indices = self.group.DataFile.getWhereList('FileID=={0}'.format(FileID))
+            indices = self.group.DataFile.get_where_list('FileID=={0}'.format(FileID))
         elif FileName:
-            indices = self.group.DataFile.getWhereList('FileName=="{0}"'.format(FileName))
+            indices = self.group.DataFile.get_where_list('FileName=="{0}"'.format(FileName))
         else:
             raise ValueError('No file identifier passed.')
         

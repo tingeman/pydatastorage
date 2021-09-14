@@ -98,7 +98,10 @@ class ECR_file(object):
                         data.append(tup)
                     except:
                         # here we should parse possible error messages?
-                        continue
+                        #continue
+                        tup = (int(li[0]), np.nan, np.nan, np.nan,
+                               np.nan, np.nan, self.start_time)
+                        data.append(tup)
 
 
             # Now construct the structured array with all the electrode information.

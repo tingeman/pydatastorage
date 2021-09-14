@@ -7,9 +7,14 @@ import h5io
 import parsers
 
 class BaseTagProcessor(object):
-    def __init__(self, element, h5file=None, group=None, processchildren=True, **kwargs):
+    def __init__(self, element, h5datastore=None, group=None, processchildren=True, **kwargs):
         self.element = element
-        self.h5file = h5file
+        self.h5datastore = h5datastore
+        if h5datastore is not None:
+            self.h5file = h5datastore.h5file
+        else:
+            self.h5file = None
+            
         self.group = group
         if processchildren:
             self.process_children(**kwargs)
@@ -22,7 +27,7 @@ class BaseTagProcessor(object):
                     getattr(self, c.tag)(c, **kwargs)
                 elif c.tag in TagProcessors:
                     # otherwise see if other TagProcessors are known, call it if found.
-                    TagProcessors[c.tag](c, self.h5file, 
+                    TagProcessors[c.tag](c, self.h5datastore, 
                                             self.group, 
                                             SETTINGS=SETTINGS,
                                             **kwargs)
@@ -35,7 +40,7 @@ class BaseTagProcessor(object):
 
 
 class DataStorageTagProcessor(BaseTagProcessor):
-    def __init__(self, element, h5file=None, group=None, **kwargs):
+    def __init__(self, element, h5datastore=None, group=None, **kwargs):
         super(DataStorageTagProcessor, self).__init__(element, None, None, False, **kwargs)
         
         # Get the datastorage filename and expand the path
@@ -56,9 +61,9 @@ class DataStorageTagProcessor(BaseTagProcessor):
                 setattr(self, tag, None)
         
         # Now open or create the h5 file and process the children
-        with h5io.DataStore(self.h5filename, self.h5filetitle) as self.datastore:
-            self.group = self.datastore.root
-            self.h5file = self.datastore.h5file
+        with h5io.DataStore(self.h5filename, self.h5filetitle) as self.h5datastore:
+            self.group = self.h5datastore.root
+            self.h5file = self.h5datastore.h5file
             self.process_children(**kwargs)
         
     def station(self, element, **kwargs):
@@ -69,26 +74,17 @@ class DataStorageTagProcessor(BaseTagProcessor):
     
     
 class DataSetsTagProcessor(BaseTagProcessor):
-    def __init__(self, element, h5file=None, group=None, **kwargs):
-        super(DataSetsTagProcessor, self).__init__(element, h5file, group, False, **kwargs)
+    def __init__(self, element, h5datastore=None, group=None, **kwargs):
+        super(DataSetsTagProcessor, self).__init__(element, h5datastore, group, False, **kwargs)
         
         self.group = group.DataSets
         
         # Now process the children
         self.process_children(**kwargs)
-    
-class TimeSeriesTagProcessor(BaseTagProcessor):
-    def __init__(self, element, h5file=None, group=None, **kwargs):
-        raise NotImplementedError('TimeSeriesTagProcessor is not implemented yet.')
 
-class TimeLapseTagProcessor(BaseTagProcessor):
-    def __init__(self, element, h5file=None, group=None, **kwargs):
-        raise NotImplementedError('TimeLapseTagProcessor is not implemented yet.')        
-        
-class ERTTimeLapseTagProcessor(BaseTagProcessor):
-    def __init__(self, element, h5file=None, group=None, **kwargs):
-        self.element = element
-        self.h5file = h5file
+class BaseDataSetTagProcessor(BaseTagProcessor):
+    def __init__(self, element, h5datastore=None, group=None, **kwargs):
+        super(BaseDataSetTagProcessor, self).__init__(element, h5datastore, group, False, **kwargs)
         self.name = ''
         self.description = ''
         self.SRID = ''
@@ -120,21 +116,18 @@ class ERTTimeLapseTagProcessor(BaseTagProcessor):
                 setattr(self, tag, node.text)
                 self.element.remove(node)
         
-        self.h5dataset = h5io.ERTTimeLapseDataSet(h5file,
-                                              path=self.path,
-                                              title=self.description,
-                                              SRID=self.SRID,
-                                              timeepoch=self.timeepoch,
-                                              timeunit=self.timeunit)
+        dataset_creator = h5io.DataSetRegistry[self.element.tag+'DataSet']
         
-        self.group = h5file.getNode(self.path)
+        self.h5dataset = dataset_creator(self.h5file,
+                                         path=self.path,
+                                         title=self.description,
+                                         SRID=self.SRID,
+                                         timeepoch=self.timeepoch,
+                                         timeunit=self.timeunit)
+        
+        self.group = self.h5file.get_node(self.path)
                 
         self.process_children(h5dataset=self.h5dataset, **kwargs)
-        
-#   def parser(self, element):
-#       # Here we should handle a call to the appropriate data file parser
-#       print "Processing <parser> tag ... not doing anything yet!"
-#       pass
 
     def instrument(self, element, **kwargs):
         # Here we should handle writing instrument info to file, if it is not
@@ -143,9 +136,97 @@ class ERTTimeLapseTagProcessor(BaseTagProcessor):
         pass
 
 
+        
+#class TimeSeriesTagProcessor(BaseTagProcessor):
+#    def __init__(self, element, h5file=None, group=None, **kwargs):
+#        raise NotImplementedError('TimeSeriesTagProcessor is not implemented yet.')
+#
+#class TimeLapseTagProcessor(BaseTagProcessor):
+#    def __init__(self, element, h5file=None, group=None, **kwargs):
+#        raise NotImplementedError('TimeLapseTagProcessor is not implemented yet.')        
+#        
+#class ERTTimeLapseTagProcessor(BaseTagProcessor):
+#    def __init__(self, element, h5file=None, group=None, **kwargs):
+#        self.element = element
+#        self.h5file = h5file
+#        self.name = ''
+#        self.description = ''
+#        self.SRID = ''
+#        self.timeepoch = None
+#        self.timeunit = 's'
+#        
+#        node = self.element.find('name')
+#        if node is None:
+#            raise ValueError('name tag must be specified for each dataset.')
+#        self.name = node.text
+#        self.element.remove(node)
+#        
+#        node = self.element.find('description')
+#        if node is not None:
+#            self.description = node.text
+#            self.element.remove(node)
+#
+#        node = self.element.find('SRID')
+#        if node is not None:
+#            self.SRID = node.text
+#            self.element.remove(node)
+#            
+#        self.path = '/'.join([group._v_pathname, self.name])
+#
+#        kwgs = dict()
+#        for tag in ['description', 'SRID', 'timeepoch', 'timeunit']:
+#            node = self.element.find(tag)
+#            if node is not None:
+#                setattr(self, tag, node.text)
+#                self.element.remove(node)
+#        
+#        self.h5dataset = h5io.ERTTimeLapseDataSet(h5file,
+#                                              path=self.path,
+#                                              title=self.description,
+#                                              SRID=self.SRID,
+#                                              timeepoch=self.timeepoch,
+#                                              timeunit=self.timeunit)
+#        
+#        self.group = h5file.getNode(self.path)
+#                
+#        self.process_children(h5dataset=self.h5dataset, **kwargs)
+#        
+##   def parser(self, element):
+##       # Here we should handle a call to the appropriate data file parser
+##       print "Processing <parser> tag ... not doing anything yet!"
+##       pass
+#
+#    def instrument(self, element, **kwargs):
+#        # Here we should handle writing instrument info to file, if it is not
+#        # already present
+#        print "Processing <instrument> tag ... not doing anything yet!"
+#        pass
+
+
 class ParserTagProcessor(BaseTagProcessor):
-    def __init__(self, element, h5file=None, group=None, h5dataset=None, **kwargs):
-        super(ParserTagProcessor, self).__init__(element, h5file, group, False, **kwargs)
+    """ParserTagProcessor will process the following tags in the <parser> group:
+        <parser_name>:   The name of the parser that will be invoked
+        <data_path>:     The path to the data to parse
+        <file_pattern>:   The pattern of files to match
+
+    All remaining tags will be converted into a recursive dictionary, and
+    passed as keyword arguments when the parser.parse method is invoked.
+
+    Example:
+    <test>
+        <test2> abc </test2>
+        <test3> def </test3>
+    </test>
+
+    will be converted to:
+    kwgs = {'test': {'test2':'abc', 'test3':'def'}}
+
+    [NB: Check that this discription is accurate!]
+    """
+
+    def __init__(self, element, h5datastore=None, group=None, h5dataset=None, **kwargs):
+        # Call the parent class init method, but don't process lower level tags.
+        super(ParserTagProcessor, self).__init__(element, h5datastore, group, False, **kwargs)
         
         self.h5dataset = h5dataset
         
@@ -198,7 +279,8 @@ class ParserTagProcessor(BaseTagProcessor):
             
         if Parser:
             p = Parser(self.file_pattern_list, 
-                       self.data_path, 
+                       self.data_path,
+                       h5datastore,
                        h5dataset,
                        kwargs['SETTINGS'])
         
@@ -214,8 +296,16 @@ class ParserTagProcessor(BaseTagProcessor):
 TagProcessors = dict(
             datastorage = DataStorageTagProcessor,
             datasets = DataSetsTagProcessor,
-            TimeSeries = TimeSeriesTagProcessor,
-            TimeLapse = TimeLapseTagProcessor,
-            ERTTimeLapse = ERTTimeLapseTagProcessor,
+            TimeSeries = BaseDataSetTagProcessor,
+            TimeLapse = BaseDataSetTagProcessor,
+            ERTTimeLapse = BaseDataSetTagProcessor,
             parser = ParserTagProcessor
             )        
+#TagProcessors = dict(
+#            datastorage = DataStorageTagProcessor,
+#            datasets = DataSetsTagProcessor,
+#            TimeSeries = TimeSeriesTagProcessor,
+#            TimeLapse = TimeLapseTagProcessor,
+#            ERTTimeLapse = ERTTimeLapseTagProcessor,
+#            parser = ParserTagProcessor
+#            )        

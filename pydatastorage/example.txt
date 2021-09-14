@@ -1,0 +1,59 @@
+Example: How to get data out of the h5 file and into useful format
+
+import pandas as pd
+import pydatastorage.h5io as h5io
+
+# open the data file
+datafile = h5io.DataStore('KAN2005-01.h5')
+
+# read all stored data (use read_where to get par of the data)
+data = datafile.DataSets.AgilentData.Measurement.node.read()
+
+# Convert to a pandas dataframe
+df = pd.DataFrame(data)
+
+# Make the time stamp human readable
+df['TimeStamp'] = datafile.DataSets.AgilentData.get_time(list(df['TimeStamp']))
+
+
+# Now reorganize data in standard table format
+#pvdf = pd.pivot_table(df,index='TimeStamp', columns='SensorID', values=['Value','stdev','Masked'])
+pvdf = pd.pivot_table(df,index='TimeStamp', columns='SensorID', values=['Value'])
+
+# Now to rename the column headers:
+sensor_dat = datafile.DataSets.GroundTemperature.Sensor.node.read()
+depth_dict = dict(sensor_dat[['SensorID','CoordZ']])
+depths = [depth_dict[sid] for sid in sensor_dat
+
+
+pvdf.columns.set_levels([101,102,103,104,105,106,107,108,109,110,111,112,113,114], level=1, inplace=True)
+
+
+
+# read all stored data (use read_where to get par of the data)
+data2 = datafile.DataSets.CampbellMeteoTable.Measurement.node.read()
+
+
+# Convert to a pandas dataframe
+df2 = pd.DataFrame(data2)
+
+# Make the time stamp human readable
+df2['TimeStamp'] = datafile.DataSets.CampbellMeteoTable.get_time(list(df2['TimeStamp']))
+
+
+# Now reorganize data in standard table format
+pvdf2 = pd.pivot_table(df2,index='TimeStamp', columns='SensorID', values=['Value'])
+
+# Now to rename the column headers:
+pvdf2.columns.set_levels([1,2,3,4,101,102,103,104,105,106,107,108,109,110,111,112,113,114,5], level=1, inplace=True)
+
+# close the file
+datafile.h5file.close()
+
+# Now concatenate the two tables
+data = pd.concat([pvdf, pvdf2])
+
+# Drop columns named 1,2,3,4:
+data = data.drop([1,2,3,4], axis=1)
+
+
