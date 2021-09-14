@@ -1,6 +1,8 @@
 ToDo list
 ---------
 
+- convert to python3 HIGH PRIORITY
+
 - Remove dependency on Matplotlib (dates functions)
 
 - mention dependencies somewhere:
