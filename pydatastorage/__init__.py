@@ -52,7 +52,7 @@ def module_path():
 settings_file = os.path.join(module_path(), 'settings.xml')
 
 
-def run_auto_process(deffile=None):
+def run_auto_process(deffile=None, dry_run=False):
     from . import config
     from . import tag_processors
     

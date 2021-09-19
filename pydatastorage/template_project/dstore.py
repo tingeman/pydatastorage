@@ -2,6 +2,7 @@
 import os
 import sys
 import imp
+import argparse
 
 def module_path():
     """Return the path of the current module (filename is stripped away)"""
@@ -31,14 +32,41 @@ if __name__ == "__main__":
     # the environment variable setup.
     import pydatastorage
     
-    if 'auto_process' in sys.argv:
-        pydatastorage.run_auto_process()
-    else:
-        argv = sys.argv
-        argv.pop(0) # remove
-        
-        script_name = argv.pop(0)
-        
+    description = """Launch script for pydatastorage functionality, including
+    automatic processing and storage of data in database files, and additional
+    functionality in plugin scripts."""
+    
+    parser = argparse.ArgumentParser(description=description)
+    
+    parser.add_argument('-a', '--auto_process', action='store_true',
+                        help='Automatically process and store all data from new datafiles')
+    parser.add_argument('-d', '--dry_run', action='store_true',
+                        help='Process files without actually storing data to database files. [NOT YET IMPLEMENTED]')
+    parser.add_argument('-n', '--new_project', default=None, type=str, metavar='<path>',
+                        dest='project_path',
+                        help='Set up a new datastorage project at the path specified.')
+    parser.add_argument('-c', '--call', default=None, type=str, metavar='<script name>',
+                        help='Call the specified script. Additional arguments will be passed transparently to the script.')
+                        
+    args, unknownargs = parser.parse_known_args()
+    
+    
+    if len(sys.argv) == 1:
+        # if no arguments are passed, print the help text
+        parser.print_help()
+    elif args.dry_run:
+        # currently raise exception, if dry_run is invoked...
+        raise NotImplementedError('The dry run option is currently not implemented. Not passed on to parsers...!')
+        # remove elif clause when option is implemented. Will be handled by auto_process.
+    elif args.project_path is not None:
+        # set up new project, if path is specified
+        pydatastorage.setup_project(args.project_path)
+    elif args.auto_process:
+        # do the actual processing
+        pydatastorage.run_auto_process(dry_run=args.dry_run)
+    elif args.call is not None:
+        # find and call plugin script
+        script_name = args.call
         lookin_paths = [module_path(),os.path.join(module_path(),'scripts')]
                         
         fp, pathname, description = imp.find_module(script_name, lookin_paths)
@@ -50,6 +78,6 @@ if __name__ == "__main__":
             if fp:
                 fp.close()
         
-        module.main(*argv)
+        module.main(*unknownargs)
 
-        
+    
