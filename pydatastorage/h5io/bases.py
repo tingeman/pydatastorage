@@ -1,5 +1,5 @@
 import os.path
-import pdb
+import ipdb as pdb
 import numpy as np
 import datetime as dt   
 import dateutil.parser
@@ -196,6 +196,75 @@ class BaseTable(object):
             return kwargs[self._add_returns]
         else:
             return self._add_returns
+
+    def append_rows(self, rowlist, flush=True):
+        """Append multiple rows to the table.
+        
+        The add_rows method may be overridden in subclasses, e.g. to add checks for
+        specific arguments. It is encuraged to call the BaseTable.add_rows method
+        through the 'super' function to perform the actual add/append operation.
+        
+        Parameters
+        ----------
+        row_list: list of tuples (required)
+            List of tuples containing values of each column of the table.
+            Elements must be ordered correctly, corresponding to the column
+            order of the table, and values for all columns must be specified.
+            Retrieve the number of columns and the order in which they occur
+            from the tables _description property.
+            
+        flush : boolean (default True)
+            Flag indicating if the table should be flushed after the append
+            operation. In case of many append operations in a loop, flush
+            may be invoked only after the loop to reduce disk access.
+           
+        Returns
+        -------
+        1) If self._add_returns is a string containing a name of a column in
+           the table, the element from this column on the last row of the table
+           is returned. If the table contains no rows, None is returned.
+            
+        2) Otherwise the value of self._add_returns is returned.        
+        
+        """
+        
+        if len(rowlist[0]) != len(self.node.cols._v_colnames):
+            errstr = 'Each entry in rowlist must have {0} elements, in this order: {1}'.format(len(self.node.cols._v_colnames),
+                                                                                               self.node.cols._v_colnames)
+            raise ValueError(errstr)
+        
+        rowarray = np.array(rowlist)
+        
+        #if any(np.isnan(rowarray[:,0])):
+        #    raise ValueError('MeasureID must not contain NaN values')
+        
+        if not all(np.diff(rowarray[:,0].astype(np.uint))>=0):
+            # this test will also catch nan values, which will result
+            # the diff not being larger than 0
+            raise ValueError('MeasureIDs must be monotosly increasing')
+
+        #if any(np.isnan(rowarray[:,1])):
+        #    raise ValueError('TimeStamps must not contain NaN values')
+        
+        if not all(np.diff(rowarray[:,1].astype(np.uint))>=0):
+            # this test will also catch nan values, which will result
+            # the diff not being larger than 0
+            raise ValueError('TimeStamps must be monotosly increasing')
+
+        # append and flush if requested.
+        self.node.append(rowlist)
+        if flush:
+            # Flush all write operations to file
+            self.node.flush()
+        
+        
+        if self._add_returns in self.node.cols.__dict__:
+            if len(self.node)>0:
+                return self.node.cols.__dict__[self._add_returns][-1]
+            else:
+                return None
+        else:
+            return self._add_returns
         
     def update(self):
         """Update a row of the table with new values.
@@ -292,10 +361,10 @@ class BaseTable(object):
         # table.flush()
 
         if len(table)>0:
-            return table.cols.__dict__[key][-1] + 1
+            return table.cols.__dict__[key][-1] + +np.uint(1)
             #return np.max(table.cols.__dict__[key])+1
         else:
-            return 0
+            return np.uint(0)
             
     def get_max_id(self, key, table=None):
         """Return the maximum value of the id in the specified index column.
@@ -545,7 +614,7 @@ class BaseDataSet(object, metaclass=BaseDataSetMetaClass):
                                 h=3600.,
                                 d=86400.)
 
-    def __init__(self, h5file=None, group=None, name="", path="", title="", parent=None, timeepoch=             None, timeunit=None, SRID=None):
+    def __init__(self, h5file=None, group=None, name="", path="", title="", parent=None, timeepoch=None, timeunit=None, SRID=None):
         """Create or open a DataSet.
 
         Parameters
@@ -613,6 +682,7 @@ class BaseDataSet(object, metaclass=BaseDataSetMetaClass):
         self.title = title
         self.timeepoch = None
         self.timeunit = timeunit
+        self.timezone_offset = None
         self.SRID = SRID
         self.parent = parent
         
@@ -621,14 +691,20 @@ class BaseDataSet(object, metaclass=BaseDataSetMetaClass):
         
         if timeepoch is not None:
             if isinstance(timeepoch, str):
-                self.timeepoch = dateutil.parser.parse(timeepoch)
+                #self.timeepoch = dateutil.parser.parse(timeepoch)
+                self.timeepoch = np.datetime64(timeepoch)
             elif isinstance(timeepoch, dt.datetime):
+                self.timeepoch = np.datetime64(timeepoch)
+            elif isinstance(timeepoch, np.datetime64):
                 self.timeepoch = timeepoch
+            
             else:
                 raise TypeError('Unknown timeepoch type')
         
-        if timeunit in ['us', 'ms', 's', 'm', 'h', 'd', '', None]:
+        if timeunit in ['us', 'ms', 's', 'm', 'h', 'D']:
             self.timeunit = timeunit
+        elif timeunit in ['', None]:
+            self.timeunit = 's'
         else:
             raise ValueError('Unknonwn time unit specification')
         
@@ -662,13 +738,14 @@ class BaseDataSet(object, metaclass=BaseDataSetMetaClass):
                 self.SRID = self.group._v_attrs['SRID']
             
             if self.timeepoch is not None:
-                if (dateutil.parser.parse(self.group._v_attrs['timeepoch']) != 
-                                          self.timeepoch):
+                #if (dateutil.parser.parse(self.group._v_attrs['timeepoch']) != self.timeepoch):
+                if (np.datetime64(self.group._v_attrs['timeepoch']) != self.timeepoch):
                     raise ValueError('The group exists but timeepochs do not match! '
                                 '(file: {0})'.format(self.group._v_attrs['timeepoch']))
             else:
                 timeepoch = self.group._v_attrs['timeepoch']
-                self.timeepoch = dateutil.parser.parse(timeepoch)
+                self.timeepoch = np.datetime64(timeepoch)
+                #self.timeepoch = dateutil.parser.parse(timeepoch)
                 
             if self.timeunit:
                 if self.group._v_attrs['timeunit'] != self.timeunit:
@@ -710,7 +787,7 @@ class BaseDataSet(object, metaclass=BaseDataSetMetaClass):
         if self.timeepoch is not None:
             self.group._v_attrs.timeepoch = self.timeepoch.__str__()
         else:
-            self.group._v_attrs.timeepoch = "2000-01-01 00:00:00+00:00"
+            self.group._v_attrs.timeepoch = "2000-01-01 00:00:00"
         self.group._v_attrs.timeunit = self.timeunit or 's'
     
     def get_timestamp(self, datetime=None):
@@ -759,21 +836,28 @@ class BaseDataSet(object, metaclass=BaseDataSetMetaClass):
         
         if isinstance(datetime, str):
             # parse string to datetime object
-            datetime = [dateutil.parser.parse(datetime)]
+            #datetime = [dateutil.parser.parse(datetime)]
+            datetime = np.array([np.datetime64(datetime)])
             iterable=False
         
         elif not hasattr(datetime, '__iter__'):
-            datetime = [datetime]
+            if not isinstance(datetime, np.datetime64):
+                datetime = np.datetime64(datetime)
+            datetime = np.array([datetime])
             iterable = False
+
+        #mytime = np.datetime64(self.timeepoch) + np.array(timestamp).astype('timedelta64[{0}]'.format(self.timeunit))
             
-        timestamp = []
-        for ix in range(len(datetime)):
-            datetime[ix] = _get_timestamp(datetime[ix])
+        timestamp = (datetime-self.timeepoch).astype('timedelta64[{0}]'.format(self.timeunit))
+        
+        #timestamp = []
+        #for ix in range(len(datetime)):
+        #    datetime[ix] = _get_timestamp(datetime[ix])
             
         if iterable:    
-            return datetime
+            return timestamp.astype(int)
         else:
-            return datetime[0]
+            return timestamp.astype(int)[0]
             
     def get_time(self, timestamp=None):
         """Convert the passed timestamps to datetimes according to the specified
@@ -799,6 +883,7 @@ class BaseDataSet(object, metaclass=BaseDataSetMetaClass):
         If the timeepoch is timezone-offset aware, resulting datetime will also 
         be timezone-offset aware.
         """
+        
         def _get_time(timestamp):
             """convert timestamp to dt.datetime object"""
             if self.timeunit == 'd':
@@ -820,20 +905,25 @@ class BaseDataSet(object, metaclass=BaseDataSetMetaClass):
         
         if isinstance(timestamp, str):
             # parse string to datetime object
-            timestamp = [timestamp]
+            timestamp = np.array([timestamp])
             iterable=False
         
         elif not hasattr(timestamp, '__iter__'):
-            timestamp = [timestamp]
+            timestamp = np.array([timestamp])
             iterable = False
-            
-        for ix in range(len(timestamp)):
-            timestamp[ix] = _get_time(int(timestamp[ix]))
+        
+        # convert timestamp to seconds and add epoch
+        mytime = np.datetime64(self.timeepoch) + np.array(timestamp).astype('timedelta64[{0}]'.format(self.timeunit))
+        #timestamp = timestamp.astype(dt.datetime) # only possible by iteration: timestamp[0].replace(tzinfo=dt.timezone.utc).astimezone(self.timeepoch.tzinfo)
+        
+        # Old slow code using iteration
+        #for ix in range(len(timestamp)):
+        #    timestamp[ix] = _get_time(int(timestamp[ix]))
             
         if iterable:    
-            return timestamp
+            return mytime
         else:
-            return timestamp[0]
+            return mytime[0]
     
     def get_datatypeid(self, **kwargs):
         """Make a lookup for a DataTypeID in the DataType table located at the
