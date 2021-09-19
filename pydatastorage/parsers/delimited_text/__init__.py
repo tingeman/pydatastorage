@@ -34,9 +34,11 @@ If no DataType information is parsed, all columns will have the DataType 'Value'
 """
 
 
-import pdb
+import ipdb as pdb
 import io
 import chardet
+import string
+import ast
 import io
 import re
 import time
@@ -45,6 +47,11 @@ import dateutil.tz
 import numpy as np
 import pandas as pd
 from pydatastorage.parsers import BaseParser
+
+# characters accepted and to-be-deleted from xml input strings
+ACCEPTED_CHARS = string.ascii_letters+string.digits+string.punctuation+' '
+DELETE_CHARS = ''.join(c for c in map(chr,range(256)) if c not in ACCEPTED_CHARS)
+TRANSLATION_TABLE = dict.fromkeys(map(ord, DELETE_CHARS), None)
 
 
 pandas_read_csv_kwargs=['filepath_or_buffer',
@@ -101,12 +108,19 @@ def convert_string_list(s):
     if not s.startswith('[') or not s.endswith(']'):
         raise ValueError('String is not a list.')
     
-    s = s.strip('[]')
+    try:
+        # Try built-in python parser, will take most input,
+        # but not list of strings, if strings are not quoted...
+        s = ast.literal_eval(s)
+    except:
+        # handle list of unquoted strings, as special case
+        s = s.strip('[]')
 
-    if len(s) == 0:
-        return []
-    else:
-        return [v.strip().strip("'\"") for v in s.split(',')]
+        if len(s) == 0:
+            return []
+        else:
+            return [v.strip().strip("'\"") for v in s.split(',')]
+    return s
 
 
 def convert_to_number(val, decimal='.'):
@@ -226,7 +240,7 @@ def read_file_and_settings(fname, comment=None):
 
     # Detect the encoding
     chardet_result = chardet.detect(txt)
-    print('Encoding: {0}   (confidence: {1})'.format(chardet_result['encoding'], chardet_result['confidence']))
+    print('   - Encoding: {0}   (confidence: {1})'.format(chardet_result['encoding'], chardet_result['confidence']))
 
     # Now read the whole file using the correct encoding
     with io.open(fname, 'r', encoding=chardet_result['encoding']) as f:
@@ -353,7 +367,9 @@ class Parser(BaseParser):
 
         # Parse kwargs recieved from the XML file
         for k,v in list(kwargs.items()):
-            v = parse_string_input(v)
+            if isinstance(v, str):
+                v = v.translate(TRANSLATION_TABLE)
+                v = parse_string_input(v)
             kwargs[k] = v
 
         # Update with settings read from individual data file
@@ -379,7 +395,17 @@ class Parser(BaseParser):
         # Parse the file
         filebuffer.seek(0)
         data = pd.read_csv(filebuffer, **read_csv_kwgs)
-
+        
+        try:
+            data.columns = data.columns.str.strip()
+        except AttributeError:
+            # columns were not labeled with strings
+            pass
+        
+        # First column must be the time column, but may have a different name
+        # so rename it...
+        data.rename(columns={data.columns[0]: 'Time'}, inplace=True, errors='raise')
+        
         # ---------------------------------------------------------------------
         # Get the timezone designator from the xml tag
         tz = kwargs.pop('timezone','+00:00') # assume UTC time if no tz given
@@ -456,12 +482,13 @@ class Parser(BaseParser):
                 col_ids.pop(col_ids.index(mask_col))
             except ValueError:
                 pass
-        
+       
         # Remove the first column, which is a datetime column
         col_ids.pop(0)
         
         # get the number of columns (excluding the flag/mask column)
         ncols = len(col_ids)
+        
 
         # ---------------------------------------------------------------------
         # Check and possibly add the data types to the DataTypes table
@@ -612,7 +639,7 @@ class Parser(BaseParser):
                                           flush=False)
                     added += 1
                     
-                elif not (r[0]['SensorType'] == SensorType[id] and             #      and all properties match...)
+                elif not (r[0]['SensorType'].decode() == SensorType[id] and             #      and all properties match...)
                           np.allclose(r[0]['CoordX'], SensorCoordX[id]) and
                           np.allclose(r[0]['CoordY'], SensorCoordY[id]) and
                           np.allclose(r[0]['CoordZ'], SensorCoordZ[id])):
@@ -625,95 +652,274 @@ class Parser(BaseParser):
             else:
                 print("   - All Sensors are present in SensorEntity table.")
 
-        print(" ")
-
-
-        # iterate over the rows
-        for ix in range(len(data)):
+        
+        
+        if True: # THIS IS THE NEW CODE, SUBMITTING ALL MEASUREMENTS AT ONCE
             
-            # -----------------------------------------------------------------
-            # Parse measurement time
-            mtime = data.iloc[ix,0].to_pydatetime()
-
-            # If timezone unaware, add the timezone information
-            if mtime.tzinfo is None and self.timeepoch.tzinfo:
-                mtime = mtime.replace(tzinfo=tzinfo) 
-
-            try:
-                timestamp = self.h5dataset.get_timestamp(mtime)
-            except:
-                print('COULD NOT CONVERT TIME TO TIMESTAMP ({0}), skipping...'.format(mtime))
-                continue
+            # get the original column names for data columns:
+            column_names = data.columns[col_ids].values
             
-            # -----------------------------------------------------------------
-            # Get mask of this row, if present
-            
-            # pdb.set_trace()
-            #
-            # mask = [False]*ncols
-            # if mask_col is not None:
-            #     try:
-            #         mask = data.iloc[ix,mask_col]
-            #     except:
-            #         pass
-            #
-            # # Presently three types of masking is implemented
-            # # mask column may contain a boolean or a string:
-            # # bool : Determines wether entire row is masked or not
-            # # 'm' : masks the entire row of data
-            # # 'm[0,1,2]' : masks column 0,1 and 2
-            #
-            # if isinstance(mask, (str, unicode)):
-            #     # Now parse the mask code...
-            #     # steal from my boreholes module!
-            #
-            #     mask = mask.strip().lower()
-            #     if mask == '':
-            #         mask = [False]*ncols
-            #     elif mask == 'm':
-            #         mask = [True]*ncols
-            #     elif mask[0] == 'm':
-            #         # convert to list of integers
-            #         masked_col_ids = parse_string_list(mask[1:])
-            #         masked_col_ids = convert_to_number(masked_col_ids)
-            #
-            #         # set the mask values
-            #         mask = [False]*ncols
-            #         for cid in masked_col_ids:
-            #             mask[cid] = True
+            # Generate MeasureIDs for each measurement in dataframe
+            data.insert(0,'MeasureID', range(mid, mid+np.uint(len(data))))   # need to specify uint to avoid conversion to float 
 
-            # iterate over each column
-            for iz, iy in enumerate(col_ids):
-                # -------------------------------------------------------------
-                # Now add each data point to Measurements
-                kwgs = dict()
-                kwgs['SensorID'] = SensorID[iz]   # range(ncols)[iz]
-                kwgs['MeasureID'] = mid
-                kwgs['TimeStamp'] = timestamp 
-                kwgs['DataTypeID'] = datatypeid[iz]
-                kwgs['SeqNum'] = 0
+            # HOW do we handle timezones here... 
+            # if unaware, we should ensure it is correctly converted to UTC time 
+            # taking into account the specified timezone
+            # Finally what is passed to get_timestamp should be unaware but UTC.
+            
+            if data['Time'].dt.tz is None:
+                # If the times are timezone naive (no time zone information included...)
+                data['Time'] = data['Time'].dt.tz_localize(tz=tzinfo) # localize to timezone specified in xml settings
+            
+            # convert to UTC and remove timezone information
+            data['Time'] = data['Time'].dt.tz_convert(tz=None)
+
+            # Check for data before registered epoch
+            if any(data['Time']<self.h5dataset.timeepoch):
+                early_id = data[data['Time']<self.h5dataset.timeepoch].index
+                early_count = len(early_id)
+                print('   - WARNING: {0} measurements timestamped before the epoch specified. They will be discarded.'.format(early_count))
+                data = data.drop(index=early_id)
                 
+            # check for non-increasing times
+            backward_id = data[data['Time'].diff()<np.timedelta64(0)].index
+            if any(backward_id):
+                print('   - WARNING: Timestamps are not monotonously increasing. ')
+                print('              Disregarding datapoints that represent backwards timestepping.')
+                ndata = len(data)
+                while len(backward_id)>0:
+                    data = data.drop(index=backward_id)
+                    backward_id = data[data['Time'].diff()<np.timedelta64(0)].index
+                print('              Removed {0} datapoints.'.format(ndata-len(data)))
+            
+            
+            if any(data.dtypes[2:] != float):
+                # Some data columns were not properly read as float values
+                # This may happen if there is a bad measurement, e.g. replaced by '---'
+                # So entire column is read as strings
+                # column 0 is MeasureID
+                # column 1 is Time stamp
+                # so [2:] refers to all data columns
+                bad_col_ids = (data.dtypes != float)[2:]
+                bad_cols = data.columns[2:][bad_col_ids].values.tolist()
+                print('   - WARNING: Some columns not imported as floats: {0}'.format(bad_cols))
+                print('              Trying to convert and coerce (replace by NaNs)...')
+                data[bad_cols] = data[bad_cols].apply(pd.to_numeric, errors='coerce')
+                
+                
+            # Restructure data to database format (one measurement/sensor per row)
+            df = pd.melt(data, id_vars=['MeasureID', 'Time'], var_name='SensorID', value_name='Value')
+            # The original column names are now in a new column called 'SensorID'
+            
+            # Replace the original column names by actual SensorIDs
+            substitutions = dict(zip(column_names, SensorID))
+            df['SensorID'] = df['SensorID'].replace(to_replace=substitutions, value=None)
+            
+            # sort rows by time and SensorID etc
+            df.sort_values(by=['Time', 'MeasureID', 'SensorID'], inplace=True)
+           
+            # create new column with DataTypeIDs
+            df['DataTypeID'] = df['SensorID']    # Copy the SensorIDs
+            substitutions = dict(zip(SensorID, datatypeid))   # prepare dictionary for replacements
+            df['DataTypeID'] = df['DataTypeID'].replace(to_replace=substitutions, value=None)  # do actual replacement
+            
+            # Add remaining columns
+            df['Stdev'] = np.NaN
+            df['SeqNum'] = 0
+            df['Masked'] = False
+            # TODO: Implement masking functionality, masks read from data file...
+            
+            # now calculate the timestamp
+            df['TimeStamp'] = self.h5dataset.get_timestamp(df['Time'].values)
+
+            class TimeDifference:
+                def __init__(self, timedelta=None, t1=None, t2=None, timeunit='s'):
+                    self.timeunit = timeunit
+                    if timedelta is not None:
+                        self.timedelta = np.timedelta64(timedelta, timeunit)
+                    elif (t1 is not None) and (t2 is not None):
+                        self.timedelta = np.timedelta64(t2-t1, self.timeunit)
+                    else:
+                        return
+                    self.split()
+                    
+                def split(self):
+                    self.sign = 1
+                    self.days = self.timedelta.item().days
+                    self.hours = self.timedelta.item().seconds//3600
+                    self.minutes = np.mod(self.timedelta.item().seconds,3600)//60
+                    self.seconds = np.mod(np.mod(self.timedelta.item().seconds,3600),60)
+                    if self.days < 0:
+                        self.sign = -1
+                        self.hours = np.abs(self.hours - 24)
+                        self.minutes = np.abs(self.minutes - 60)
+                        self.seconds = np.abs(self.seconds - 60)
+                        self.days = self.days + 1
+                        
+                def __str__(self):
+                    if self.days != 0:
+                        outstr = '{0}d {1:02.0f}:{2:02.0f}:{3:02.0f}'.format(self.days, 
+                                                                             self.hours, 
+                                                                             self.minutes,
+                                                                             self.seconds)
+                                     
+                    else:
+                        outstr = '{0:02.0f}:{1:02.0f}:{2:02.0f}'.format(self.hours, 
+                                                                        self.minutes,
+                                                                        self.seconds)
+                  
+                    if self.sign == -1:
+                        outstr = 'negative (t1>t2) ' + outstr
+                        
+                    return outstr
+                                     
+
+            # check for overlap with already registered data
+            first_new_timestamp = df['TimeStamp'][0]
+            old_data = pd.DataFrame(self.h5dataset.Measurement.node.read_where('TimeStamp >= first_new_timestamp'))
+            old_data['Time'] = self.h5dataset.get_time(old_data['TimeStamp'].values)
+            
+            if len(old_data)>0:
+                # so we have overlapping data points
+                print('   - WARNING: New file TimeStamps overlap with TimeStamps in database.')
+                
+                # calculate human readable overlap
+                #max_overlap = np.timedelta64(old_data['TimeStamp'].max()-first_new_timestamp, self.h5dataset.timeunit)
+                #days = max_overlap.item().days
+                #hours = max_overlap.item().seconds//3600
+                #minutes = np.mod(max_overlap.item().seconds,3600)//60
+                #seconds = np.mod(np.mod(max_overlap.item().seconds,3600),60)
+                max_overlap = TimeDifference(t2=old_data['TimeStamp'].max(), 
+                                             t1=first_new_timestamp,
+                                             timeunit=self.h5dataset.timeunit)
+                                            
+                print('              Ovelap is {0}'.format(max_overlap))
+                
+                # is overlap so small it could be due to a timezone offset?
+                if (max_overlap.days == 0) and (max_overlap.hours <= 12):
+                    print('              ==> Could overlap be due to timezone offset error?  !!!')
+                
+                # discard overlapping data
+                ndata = len(df)
+                on = ['TimeStamp', 'SensorID', 'DataTypeID']
+                df = (df.merge(old_data[on], on=on, how='left', indicator=True).query('_merge == "left_only"').drop(columns='_merge'))
+                # This method discards only data points that exist in the database
+                # In this way HOBO data, that is merged from multiple loggers,
+                # can be added from multiple files with identical timestamps
+                # as long as SensroIDs are different between the files.
+                print('              {0} datapoints skipped due to overlapping TimeStamps, SensorIDs and DataTypeIDs.'.format(ndata-len(df)))
+                
+            # report time between last database measurement and first measurement to be added
+            #last_stored_row = pd.DataFrame(self.h5dataset.Measurement.node.read(-1))
+            
+            if self.h5dataset.Measurement.node.nrows >= 1:
+                last_stored_row = self.h5dataset.Measurement.node.read(-1)
+                time_lapse = TimeDifference(t2=df['TimeStamp'].values[0], 
+                                            t1=last_stored_row['TimeStamp'][0], 
+                                            timeunit=self.h5dataset.timeunit)
+                
+                print('   - {0} is the time-difference between last point in db and first new point.'.format(time_lapse))
+                if time_lapse.sign <= 0:
+                    print('   - Negative time-difference: CHECK FOR TIMEZONE OFFSET ERROR!'.format(time_lapse))
+                
+            column_order = self.h5dataset.Measurement._description.keys()
+            
+            rowlist = list(df[column_order].itertuples(index=False, name=None))
+            mid = self.h5dataset.Measurement.append_rows(rowlist)
+            
+            print('   - {0} measurements added.'.format(len(df)))
+            
+            mid = mid + np.uint(1)   # need to specify that 1 is an unsigned integer
+                                     # otherwise the result is converted to a float
+            
+            
+        else:    # THIS IS THE OLD CODE, ITERATING OVER EVERY ROW
+            # iterate over the rows
+            for ix in range(len(data)):
+                
+                # -----------------------------------------------------------------
+                # Parse measurement time
+                mtime = data.iloc[ix,0].to_pydatetime()
+
+                # If timezone unaware, add the timezone information
+                if mtime.tzinfo is None and self.timeepoch.tzinfo:
+                    mtime = mtime.replace(tzinfo=tzinfo) 
+
                 try:
-                    kwgs['Value'] = np.float(data.iloc[ix, iy])
+                    timestamp = self.h5dataset.get_timestamp(mtime)
                 except:
-                    kwgs['Value'] = -9999
-                    kwgs['Masked'] = True
+                    print('COULD NOT CONVERT TIME TO TIMESTAMP ({0}), skipping...'.format(mtime))
+                    continue
                 
-#                mask = False
+                # -----------------------------------------------------------------
+                # Get mask of this row, if present
                 
-                ## PT we only handle boolean here, meaning mask
-                ## Eventually, should
-                #kwgs['Masked'] = mask[iy]
+                # pdb.set_trace()
+                #
+                # mask = [False]*ncols
+                # if mask_col is not None:
+                #     try:
+                #         mask = data.iloc[ix,mask_col]
+                #     except:
+                #         pass
+                #
+                # # Presently three types of masking is implemented
+                # # mask column may contain a boolean or a string:
+                # # bool : Determines wether entire row is masked or not
+                # # 'm' : masks the entire row of data
+                # # 'm[0,1,2]' : masks column 0,1 and 2
+                #
+                # if isinstance(mask, (str, unicode)):
+                #     # Now parse the mask code...
+                #     # steal from my boreholes module!
+                #
+                #     mask = mask.strip().lower()
+                #     if mask == '':
+                #         mask = [False]*ncols
+                #     elif mask == 'm':
+                #         mask = [True]*ncols
+                #     elif mask[0] == 'm':
+                #         # convert to list of integers
+                #         masked_col_ids = parse_string_list(mask[1:])
+                #         masked_col_ids = convert_to_number(masked_col_ids)
+                #
+                #         # set the mask values
+                #         mask = [False]*ncols
+                #         for cid in masked_col_ids:
+                #             mask[cid] = True
 
-                # sid is always None for TimeSeries types
-                # sid is SliceID number for TimeLapse types
-                kwgs['SliceID'] = sid
+                # iterate over each column
+                for iz, iy in enumerate(col_ids):
+                    # -------------------------------------------------------------
+                    # Now add each data point to Measurements
+                    kwgs = dict()
+                    kwgs['SensorID'] = SensorID[iz]   # range(ncols)[iz]
+                    kwgs['MeasureID'] = mid
+                    kwgs['TimeStamp'] = timestamp 
+                    kwgs['DataTypeID'] = datatypeid[iz]
+                    kwgs['SeqNum'] = 0
+                    
+                    try:
+                        kwgs['Value'] = np.float(data.iloc[ix, iy])
+                    except:
+                        kwgs['Value'] = -9999
+                        kwgs['Masked'] = True
+                    
+    #                mask = False
+                    
+                    ## PT we only handle boolean here, meaning mask
+                    ## Eventually, should
+                    #kwgs['Masked'] = mask[iy]
+
+                    # sid is always None for TimeSeries types
+                    # sid is SliceID number for TimeLapse types
+                    kwgs['SliceID'] = sid
+                    
+                    mid = self.h5dataset.Measurement.add(append=True, 
+                                                         flush=False, **kwgs)
                 
-                mid = self.h5dataset.Measurement.add(append=True, 
-                                                     flush=False, **kwgs)
-            
-            # Increase the MeasureID by one
-            mid += 1
+                # Increase the MeasureID by one
+                mid += 1
 
         # ---------------------------------------------------------------------    
         # Flush Measurement table
@@ -722,6 +928,7 @@ class Parser(BaseParser):
         print("   - Timing info: {0:.2f} s".format((time.clock() - timing_start)))
         self.h5dataset.DataFile.set_import_complete(file_id, True)
         self.h5dataset.h5file.flush()
+        print(" ")
         
         return True
         
