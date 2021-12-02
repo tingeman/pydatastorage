@@ -4,12 +4,39 @@ import os
 import numpy as np
 import warnings
 import time
-import pdb
+try:
+    import ipdb as pdb
+except: 
+    import pdb
 import ast
 
 from pydatastorage.parsers import BaseParser
 from . import ERT_data
 from . import pyabemls
+
+
+import cProfile, pstats, io
+import functools
+
+def profileit(func):
+    def inner(func):
+        @functools.wraps(func)  
+        def wrapper(*args, **kwargs):
+            datafn = func.__name__ + ".profile" # Name the data file sensibly
+            prof = cProfile.Profile()
+            retval = prof.runcall(func, *args, **kwargs)
+            s = io.StringIO()
+            sortby = 'cumulative'
+            ps = pstats.Stats(prof, stream=s).sort_stats(sortby)
+            ps.print_stats()
+            with open(datafn, 'w') as perf_file:
+                perf_file.write(s.getvalue())
+            return retval
+        return wrapper
+    return inner
+
+
+
 
 tz_string = '+00:00'
 
@@ -109,7 +136,7 @@ class Parser(BaseParser):
             for e in ERTlayout.iter_electrodes():
                 r = self.h5dataset.group.Sensor.read_where('SensorID=={0}'.format(e['enum']))
                 if not (r and 
-                        r[0]['SensorType'] == 'Electrode' and 
+                        r[0]['SensorType'].decode() == 'Electrode' and 
                         np.allclose(r[0]['CoordX'], e['UTMX']) and
                         np.allclose(r[0]['CoordY'], e['UTMY']) and
                         np.allclose(r[0]['CoordZ'], e['Z'])):
@@ -151,9 +178,14 @@ class Parser(BaseParser):
                 # File is already parsed, we can just return.
                 return False
             else:
-                raise InCompleteParseError('Previous attempt at importing this '
-                            'file terminated prematurely. '
-                            'Aborting file {0}'.format(relative_file))
+                #fileinfo = self.h5dataset.DataFile.node.read_where('FileName == "{0}"'.format(relative_file))
+                #file_id = fileinfo['FileID'][0]
+                #pdb.set_trace()
+                self.h5dataset.remove_file(relative_file)
+                print('Incomplete file removed from dataset ({0})'.format(relative_file))
+                #raise InCompleteParseError('Previous attempt at importing this '
+                #            'file terminated prematurely. '
+                #            'Aborting file {0}'.format(relative_file))
         
         xml_path = kwargs.pop('xml_path', self.data_path)
 
@@ -162,7 +194,7 @@ class Parser(BaseParser):
             ls_proj = pyabemls.ABEMLS_project(filename, xml_path=xml_path)
         except:
             print("   Parsing file: {0}".format(relative_file))
-            print("   Parser error: {0}".format(sys.exec_info()))
+            print("   Parser error: {0}".format(sys.exc_info()))
             return False
         
         file_id = self.h5dataset.DataFile.add(FileName=relative_file)
@@ -259,6 +291,12 @@ def add_task(h5dataset=None, abem_ls_project=None, task_id=None, file_id=None,
     # check if this combination of parameters is already in the tables
     psid = h5dataset.ParameterSet.find(ps, index_list=list(range(-1,-21,-1))) # checks the last 20 sets
 
+    # -----------------------------------------------------------------
+    # Now we start adding...
+
+    # -----------------------------------------------------------------
+    # Add a parameter set
+
     # psid is now the ID of the last parameterset that equals this one,
     # or None, if none were found that matches.
     if psid is None:
@@ -310,34 +348,70 @@ def add_ecr_data(h5dataset=None, ecr_data=None, slice_id=None, task_id=None,
         The TaskID of the task to add.
     :return:
     """
+    
+    # New code appending all rows at once
+    if True:
+        rowlist = []
+        for _,row in ecr_data.iterrows():      # _ is an index which is not used
+            eid = abem_ls_project.get_electrode_id(switch_address=row['SwitchAddress'],
+                                                   switch_number=row['SwitchNumber'],
+                                                   task_id=task_id)
 
-    for _,row in ecr_data.iterrows():      # _ is an index which is not used
-        eid = abem_ls_project.get_electrode_id(switch_address=row['SwitchAddress'],
-                                               switch_number=row['SwitchNumber'],
-                                               task_id=task_id)
+            # Handle Resistance
+            timestamp = h5dataset.get_timestamp(row['Time']+tz_string)
+            kwgs = dict()
+            kwgs['SensorID'] = eid
+            kwgs['TimeStamp'] = timestamp
+            kwgs['Name'] = 'ECR FocusOne'
+            kwgs['DataTypeID'] = h5dataset.get_datatypeid(Name='R')
+            kwgs['Value'] = row['ResistanceValue']
+            kwgs['Stdev'] = np.NaN
+            kwgs['Masked'] = False
+            kwgs['SliceID'] = slice_id
+            rowlist.append(tuple(kwgs.values()))
+            
+            # Handle current
+            kwgs = dict()
+            kwgs['SensorID'] = eid
+            kwgs['TimeStamp'] = timestamp
+            kwgs['Name'] = 'ECR FocusOne'
+            kwgs['DataTypeID'] = h5dataset.get_datatypeid(Name='I')
+            kwgs['Value'] = row['CurrentValue']
+            kwgs['Stdev'] = np.NaN
+            kwgs['Masked'] = False
+            kwgs['SliceID'] = slice_id
+            rowlist.append(tuple(kwgs.values()))
+            
+        h5dataset.SensorProperty.append_rows(rowlist, flush=True)
+        
+    else:   # old code adding rows one by one
+        for _,row in ecr_data.iterrows():      # _ is an index which is not used
+            eid = abem_ls_project.get_electrode_id(switch_address=row['SwitchAddress'],
+                                                   switch_number=row['SwitchNumber'],
+                                                   task_id=task_id)
 
-        # Handle Resistance
-        timestamp = h5dataset.get_timestamp(row['Time']+tz_string)
-        kwgs = dict()
-        kwgs['SensorID'] = eid
-        kwgs['TimeStamp'] = timestamp
-        kwgs['Name'] = 'ECR FocusOne'
-        kwgs['DataTypeID'] = h5dataset.get_datatypeid(Name='R')
-        kwgs['Value'] = row['ResistanceValue']
-        kwgs['Stdev'] = np.NaN
-        kwgs['Masked'] = False
-        kwgs['SliceID'] = slice_id
-        h5dataset.SensorProperty.add(append=True, flush=False, **kwgs)
+            # Handle Resistance
+            timestamp = h5dataset.get_timestamp(row['Time']+tz_string)
+            kwgs = dict()
+            kwgs['SensorID'] = eid
+            kwgs['TimeStamp'] = timestamp
+            kwgs['Name'] = 'ECR FocusOne'
+            kwgs['DataTypeID'] = h5dataset.get_datatypeid(Name='R')
+            kwgs['Value'] = row['ResistanceValue']
+            kwgs['Stdev'] = np.NaN
+            kwgs['Masked'] = False
+            kwgs['SliceID'] = slice_id
+            h5dataset.SensorProperty.add(append=True, flush=False, **kwgs)
 
-        # Handle current
-        kwgs['DataTypeID'] = h5dataset.get_datatypeid(Name='I')
-        kwgs['Value'] = row['CurrentValue']
-        kwgs['Stdev'] = np.NaN
-        kwgs['Masked'] = False
-        kwgs['SliceID'] = slice_id
-        h5dataset.SensorProperty.add(append=True, flush=False, **kwgs)
+            # Handle current
+            kwgs['DataTypeID'] = h5dataset.get_datatypeid(Name='I')
+            kwgs['Value'] = row['CurrentValue']
+            kwgs['Stdev'] = np.NaN
+            kwgs['Masked'] = False
+            kwgs['SliceID'] = slice_id
+            h5dataset.SensorProperty.add(append=True, flush=False, **kwgs)
 
-    h5dataset.h5file.flush()
+        h5dataset.h5file.flush()
 
 def add_quadrupole_data(h5dataset=None, task_id=None, abem_ls_project=None):
     """Adds quadrupole information to the datastorage for the specified slice.
@@ -375,6 +449,8 @@ def add_quadrupole_data(h5dataset=None, task_id=None, abem_ls_project=None):
     next_qid = h5dataset.Quadrupole.get_next_id('QuadrupoleID')
     dp_abmn = abem_ls_project.get_quadrupoles(task_id=task_id)
     
+    rowlist = []
+    
     for _,e in dp_abmn.iterrows():     # _ is an index which is not used
         c1 = abem_ls_project.get_electrode_id(e.APosX, e.APosY, e.APosZ, task_id=task_id)
         c2 = abem_ls_project.get_electrode_id(e.BPosX, e.BPosY, e.BPosZ, task_id=task_id)
@@ -383,11 +459,12 @@ def add_quadrupole_data(h5dataset=None, task_id=None, abem_ls_project=None):
 
         kwgs = {'A_ID': c1, 'B_ID': c2, 'M_ID': p1, 'N_ID': p2}
         qid = None
+        qkey = h5dataset.Quadrupole._get_quadrupolekey(**kwgs)
 
         if not add_all_quadrupoles:
             # Workaround to avoid flushing table after each add
             # Check if the quadrupole is in the table
-            qkey = h5dataset.Quadrupole._get_quadrupolekey(**kwgs)
+            #qkey = h5dataset.Quadrupole._get_quadrupolekey(**kwgs)
             qid = h5dataset.Quadrupole.get_quadrupoleid(QuadrupoleKey=qkey)
 
         if qid is None:
@@ -395,17 +472,22 @@ def add_quadrupole_data(h5dataset=None, task_id=None, abem_ls_project=None):
             # so assign next id and increase counter
             qid = next_qid
             next_qid += 1
-
-        qdata = dict(QuadrupoleID=qid, **kwgs)
-
-        qid = h5dataset.Quadrupole.add(flush=False, **qdata)
+            qdata = dict(QuadrupoleID=qid, QuadrupoleKey=qkey, **kwgs)
+            rowlist.append(tuple(qdata.values()))            
+            
+        #qdata = dict(QuadrupoleID=qid, **kwgs)
+        #qid = h5dataset.Quadrupole.add(flush=False, **qdata)
+    
+    if len(rowlist) > 0:
+        qid = h5dataset.Quadrupole.append_rows(rowlist, flush=True)
 
     # Now flush the table!
-    h5dataset.Quadrupole.node.flush()
+    #h5dataset.Quadrupole.node.flush()
     print("Quadrupoles: {0:.2f} s, ".format((time.clock() - timing_start)), end=' ')
     timing_start = time.clock()
 
 
+#@profileit("profile_add_measurement_data")
 def add_measurement_data(h5dataset=None, task_data=None, task_id=None,
                          slice_id=None, abem_ls_project=None,
                          dc_only=False):
@@ -464,6 +546,8 @@ def add_measurement_data(h5dataset=None, task_data=None, task_id=None,
 
         mn_data = mdata[mdata.Channel.isin(MN_channels)]
         
+        rowlist = []
+        
         for chan in np.unique(mn_data.Channel):
             chan_data = mn_data[mn_data.Channel==chan]
         
@@ -483,7 +567,12 @@ def add_measurement_data(h5dataset=None, task_data=None, task_id=None,
 
                 kwgs = {'A_ID': c1, 'B_ID': c2, 'M_ID': p1, 'N_ID': p2}
                 qkey = h5dataset.Quadrupole._get_quadrupolekey(**kwgs)
-
+                qid = h5dataset.Quadrupole.get_quadrupoleid(QuadrupoleKey=qkey)
+                if qid is None:
+                    err_str = 'Quadrupole with QuadrupoleID {0} does not exist (QuadrupoleKey: {1}).'
+                    err_str = err_str.format(qid, qkey)
+                    raise ValueError(err_str)                    
+                
                 timestamp = h5dataset.get_timestamp(dat.Time+tz_string)
                 datatype_name = pyabemls.DATATYPES[dat.DatatypeID]['Name']
                 kwgs = dict()
@@ -494,28 +583,44 @@ def add_measurement_data(h5dataset=None, task_data=None, task_id=None,
                 kwgs['Stdev'] = dat.DataSDev
                 kwgs['SeqNum'] = dat.SeqNum
                 kwgs['Masked'] = False
-                kwgs['QuadrupoleKey'] = qkey
+                kwgs['QuadrupoleID'] = qid
                 kwgs['SliceID'] = slice_id
-                mid = h5dataset.Measurement.add(append=True,
-                                                flush=False, **kwgs)
+                rowlist.append(tuple(kwgs.values()))
+                #mid = h5dataset.Measurement.add(append=True, flush=False, **kwgs)
 
             # Handle current
+            kwgs = dict()
+            kwgs['MeasureID'] = ds_mid
+            kwgs['TimeStamp'] = timestamp
             kwgs['DataTypeID'] = h5dataset.get_datatypeid(Name='I')
             kwgs['Value'] = I_value
             kwgs['Stdev'] = I_std
+            kwgs['SeqNum'] = dat.SeqNum
             kwgs['Masked'] = False
-            h5dataset.Measurement.add(append=True, flush=False, **kwgs)
+            kwgs['QuadrupoleID'] = qid
+            kwgs['SliceID'] = slice_id
+            rowlist.append(tuple(kwgs.values()))
+            #h5dataset.Measurement.add(append=True, flush=False, **kwgs)
 
             # Handle stacks
+            kwgs = dict()
+            kwgs['MeasureID'] = ds_mid
+            kwgs['TimeStamp'] = timestamp
             kwgs['DataTypeID'] = h5dataset.get_datatypeid(Name='Stacks')
             kwgs['Value'] = dat.MCycles
             kwgs['Stdev'] = np.NaN
+            kwgs['SeqNum'] = dat.SeqNum
             kwgs['Masked'] = False
-            h5dataset.Measurement.add(append=True, flush=False, **kwgs)
+            kwgs['QuadrupoleID'] = qid
+            kwgs['SliceID'] = slice_id
+            rowlist.append(tuple(kwgs.values()))
+            #h5dataset.Measurement.add(append=True, flush=False, **kwgs)
 
             # Increase the MeasureID by one
             ds_mid += 1
 
+        h5dataset.Measurement.append_rows(rowlist, flush=False)
+    
     # Flush Measurement table
     h5dataset.Measurement.node.flush()
     print("Measurements: {0:.2f} s".format((time.clock() - timing_start)))

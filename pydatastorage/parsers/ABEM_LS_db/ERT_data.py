@@ -612,7 +612,7 @@ class OHM_file(ERTdata):
         
 
     def read_ohm_log_file(self, xmlfile):
-        """
+        r"""
         xmlfile can be an open file-like object, or a filename (full path) 
         string which will then be opened and read.
         
@@ -633,7 +633,6 @@ class OHM_file(ERTdata):
         Furthermore the text at the end
 
         This needs to be rectified!
-
         """
         
         try:
