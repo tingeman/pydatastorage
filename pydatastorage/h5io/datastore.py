@@ -225,3 +225,6 @@ class DataStore(BaseGroup):
             The DataTypeID of the row returned by the lookup operation.
         """
         return _get_datatypeid(self.h5file, **kwargs)
+
+
+

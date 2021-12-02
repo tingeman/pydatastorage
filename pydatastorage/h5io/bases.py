@@ -235,21 +235,24 @@ class BaseTable(object):
         
         rowarray = np.array(rowlist)
         
+        
+        # These checks should be implemented in sub-classes
+        
         #if any(np.isnan(rowarray[:,0])):
         #    raise ValueError('MeasureID must not contain NaN values')
         
-        if not all(np.diff(rowarray[:,0].astype(np.uint))>=0):
-            # this test will also catch nan values, which will result
-            # the diff not being larger than 0
-            raise ValueError('MeasureIDs must be monotosly increasing')
+        #if not all(np.diff(rowarray[:,0].astype(np.uint))>=0):
+        #    # this test will also catch nan values, which will result
+        #    # the diff not being larger than 0
+        #    raise ValueError('MeasureIDs must be monotosly increasing')
 
         #if any(np.isnan(rowarray[:,1])):
         #    raise ValueError('TimeStamps must not contain NaN values')
         
-        if not all(np.diff(rowarray[:,1].astype(np.uint))>=0):
-            # this test will also catch nan values, which will result
-            # the diff not being larger than 0
-            raise ValueError('TimeStamps must be monotosly increasing')
+        #if not all(np.diff(rowarray[:,1].astype(np.uint))>=0):
+        #    # this test will also catch nan values, which will result
+        #    # the diff not being larger than 0
+        #    raise ValueError('TimeStamps must be monotosly increasing')
 
         # append and flush if requested.
         self.node.append(rowlist)

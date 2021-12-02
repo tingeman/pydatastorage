@@ -4,6 +4,12 @@ import sys
 import imp
 import argparse
 
+try:
+    import ipdb as pdb
+except:
+    import pdb
+    
+
 def module_path():
     """Return the path of the current module (filename is stripped away)"""
     def ensure_unicode(s):
@@ -66,6 +72,7 @@ if __name__ == "__main__":
         pydatastorage.run_auto_process(dry_run=args.dry_run)
     elif args.call is not None:
         # find and call plugin script
+        
         script_name = args.call
         lookin_paths = [module_path(),os.path.join(module_path(),'scripts')]
                         

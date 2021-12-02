@@ -1,5 +1,8 @@
 from tables import *
-import pdb
+try:
+    import ipdb as pdb
+except:
+    import pdb
 
 from .bases import BaseTable, BaseTimeStampedTable
 from .timelapse import TimeLapseDataSet
@@ -103,33 +106,33 @@ class QuadrupoleEntityTable(BaseTable):
                 err_str = err_str.format(kwargs['QuadrupoleKey'])
                 raise ValueError(err_str)            
         
-#        ix = self.node.getWhereList('QuadrupoleKey == "{0}"'.format(
-#                                    kwargs['QuadrupoleKey']))
-#        if len(ix) > 0:
-#            # The quadrupole already exists
-#            if ('QuadrupoleID' in kwargs and 
-#                kwargs['QuadrupoleID'] is not None and
-#                kwargs['QuadrupoleID'] != self.node[ix[0]]['QuadrupoleID']):
-#                # QuadrupoleID does not match the one in the table
-#                err_str = 'The specified QuadrupoleID does not match the ID of '
-#                err_str = err_str + 'the existing entry with same QuadrupoleKey'
-#                err_str = err_str + ' ({0}).'
-#                err_str = err_str.format(kwargs['QuadrupoleKey'])
-#                raise ValueError(err_str)
-#            
-#            # if the caller wants a row returned, raise exception
-#            if 'append' in kwargs and kwargs['append'] == False:
-#                err_str = 'Quadrupole exists and no row will be added, thus'
-#                err_str = err_str + 'a row cannot be returned.'
-#                raise ValueError(err_str)
-#            
-#            # return the ID or raise exception
-#            if self._add_returns == 'QuadrupoleID':
-#                return self.node[ix[0]]['QuadrupoleID'])
-#            else:
-#                err_str = 'Quadrupole with Quadrupolekey ({0}) already exists.'
-#                err_str = err_str.format(kwargs['QuadrupoleKey'])
-#                raise ValueError(err_str)
+        #ix = self.node.getWhereList('QuadrupoleKey == "{0}"'.format(
+        #                            kwargs['QuadrupoleKey']))
+        #if len(ix) > 0:
+        #    # The quadrupole already exists
+        #    if ('QuadrupoleID' in kwargs and 
+        #        kwargs['QuadrupoleID'] is not None and
+        #        kwargs['QuadrupoleID'] != self.node[ix[0]]['QuadrupoleID']):
+        #        # QuadrupoleID does not match the one in the table
+        #        err_str = 'The specified QuadrupoleID does not match the ID of '
+        #        err_str = err_str + 'the existing entry with same QuadrupoleKey'
+        #        err_str = err_str + ' ({0}).'
+        #        err_str = err_str.format(kwargs['QuadrupoleKey'])
+        #        raise ValueError(err_str)
+        #    
+        #    # if the caller wants a row returned, raise exception
+        #    if 'append' in kwargs and kwargs['append'] == False:
+        #        err_str = 'Quadrupole exists and no row will be added, thus'
+        #        err_str = err_str + 'a row cannot be returned.'
+        #        raise ValueError(err_str)
+        #    
+        #    # return the ID or raise exception
+        #    if self._add_returns == 'QuadrupoleID':
+        #        return self.node[ix[0]]['QuadrupoleID'])
+        #    else:
+        #        err_str = 'Quadrupole with Quadrupolekey ({0}) already exists.'
+        #        err_str = err_str.format(kwargs['QuadrupoleKey'])
+        #        raise ValueError(err_str)
             
         
         # Make sure we have the individual electrode IDs
@@ -367,3 +370,88 @@ class ERTTimeLapseDataSet(TimeLapseDataSet):
                    ParameterString = ParameterStringTable,
                    ParameterSet = ParameterSetWrapper,
                    DataFile = DataFileTable)
+
+    
+    def remove_file(self, filename):
+        rows = self.DataFile.node.read_where('FileName == "{0}"'.format(filename))
+        if len(rows) == 0:
+            raise ValueError('File not registered! {0}'.format(filename))
+        #elif len(file_id) > 1:
+        #    pdb.set_trace()
+        #    raise ValueError('Multiple ids associate with same filename! {0}'.format(set(file_id)))
+
+        file_ids = set(rows['FileID'])
+        
+        #pdb.set_trace()
+        
+        for fid in file_ids:
+            slices = self.TimeSlice.node.read_where('FileID == {0}'.format(fid))
+            if len(slices) > 0:
+                slice_ids = set(slices['SliceID'])
+                parameterset_ids = set(slices['ParameterSetID'])
+                
+                # handle parametersets if any
+                for psid in parameterset_ids:
+                    # is parameterset used in other slices not originating from this file?
+                    psid_slices = self.TimeSlice.node.read_where('ParameterSetID == {0}'.format(psid))
+                    if len(set(psid_slices['FileID'])) == 1:
+                        # no slices from other files refer to this parameterset
+                        # it is safe to remove it
+                        self.remove_parameterset(psid)
+
+                for sid in slice_ids:
+                    self.remove_sensor_properties(sid)
+                    self.remove_measurements(sid)
+                    self.remove_timeslice(sid)
+                
+            myrowids = [r.nrow for r in self.DataFile.node.iterrows() if r['FileID'] == fid]            
+            if len(myrowids) == 1:
+                self.DataFile.node.remove_row(myrowids[0])
+            if len(myrowids) > 1:
+                self.DataFile.node.remove_rows(myrowids[0], myrowids[-1]+1)
+                    
+    def remove_timeslice(self, slice_id):
+        if len(self.TimeSlice.node) > 0:
+            myrowids = [r.nrow for r in self.TimeSlice.node.iterrows() if r['SliceID'] == slice_id]            
+            if len(myrowids) == 1:
+                self.TimeSlice.node.remove_row(myrowids[0])
+            elif len(myrowids) > 1:
+                self.TimeSlice.node.remove_rows(myrowids[0], myrowids[-1]+1)            
+            
+    def remove_parameterset(self, ps_id):
+        if len(self.ParameterString.node) > 0:
+            myrowids = [r.nrow for r in self.ParameterString.node.iterrows() if r['ParameterSetID'] == ps_id]
+            if len(myrowids) == 1:
+                self.ParameterString.node.remove_row(myrowids[0])
+            elif len(myrowids) > 1:
+                self.ParameterString.node.remove_rows(myrowids[0], myrowids[-1]+1)
+        if len(self.ParameterValue.node) > 0:
+            myrowids = [r.nrow for r in self.ParameterValue.node.iterrows() if r['ParameterSetID'] == ps_id]
+            if len(myrowids) == 1:
+                self.ParameterValue.node.remove_row(myrowids[0])
+            elif len(myrowids) > 1:
+                self.ParameterValue.node.remove_rows(myrowids[0], myrowids[-1]+1)        
+        
+    def remove_sensor_properties(self, slice_id):
+        if len(self.SensorProperty.node) > 0:
+            myrowids = [r.nrow for r in self.SensorProperty.node.iterrows() if r['SliceID'] == slice_id]
+            if len(myrowids) == 1:
+                self.SensorProperty.node.remove_row(myrowids[0])
+            elif len(myrowids) > 1:
+                self.SensorProperty.node.remove_rows(myrowids[0], myrowids[-1]+1)        
+
+    def remove_measurements(self, slice_id):
+        if len(self.Measurement.node) > 0:
+            myrowids = [r.nrow for r in self.Measurement.node.iterrows() if r['SliceID'] == slice_id]
+            if len(myrowids) == 1:
+                self.Measurement.node.remove_row(myrowids[0])
+            elif len(myrowids) > 1:
+                self.Measurement.node.remove_rows(myrowids[0], myrowids[-1]+1)        
+        
+    
+    def _pass(self):
+        pass
+
+#
+
+       
