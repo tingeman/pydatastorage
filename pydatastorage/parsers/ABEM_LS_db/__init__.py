@@ -433,7 +433,7 @@ def add_quadrupole_data(h5dataset=None, task_id=None, abem_ls_project=None):
     # same sequence (and thus it makes no matter that we cannot search
     # rows that are not yet flushed.
 
-    timing_start = time.clock()
+    timing_start = time.perf_counter()
 
     # Check if this is first addition to the Quadrupole table:
     if len(h5dataset.Quadrupole) == 0:
@@ -483,8 +483,8 @@ def add_quadrupole_data(h5dataset=None, task_id=None, abem_ls_project=None):
 
     # Now flush the table!
     #h5dataset.Quadrupole.node.flush()
-    print("Quadrupoles: {0:.2f} s, ".format((time.clock() - timing_start)), end=' ')
-    timing_start = time.clock()
+    print("Quadrupoles: {0:.2f} s, ".format((time.perf_counter() - timing_start)), end=' ')
+    timing_start = time.perf_counter()
 
 
 #@profileit("profile_add_measurement_data")
@@ -504,7 +504,7 @@ def add_measurement_data(h5dataset=None, task_data=None, task_id=None,
     :return:
     """
 
-    timing_start = time.clock()
+    timing_start = time.perf_counter()
 
     # -----------------------------------------------------------------
     # Parse individual data points and add them to measurements table
@@ -623,7 +623,7 @@ def add_measurement_data(h5dataset=None, task_data=None, task_id=None,
     
     # Flush Measurement table
     h5dataset.Measurement.node.flush()
-    print("Measurements: {0:.2f} s".format((time.clock() - timing_start)))
+    print("Measurements: {0:.2f} s".format((time.perf_counter() - timing_start)))
 
 
 def choose_acq_session(task_data, ecr_data, task_settings, sessions):

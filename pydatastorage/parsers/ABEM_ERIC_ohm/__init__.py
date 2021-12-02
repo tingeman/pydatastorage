@@ -312,7 +312,7 @@ class Parser(BaseParser):
             
             print("   - adding {0} data points.".format(len(ohm_file.data[snum])), end=' ')
             print(" Timing info: ", end=' ')
-            timing_start = time.clock()
+            timing_start = time.perf_counter()
             # -----------------------------------------------------------------
             # Add the quadrupole data to table
             
@@ -363,8 +363,8 @@ class Parser(BaseParser):
 
             # Now flush the table!
             self.h5dataset.Quadrupole.node.flush()
-            print("Quadrupoles: {0:.2f} s, ".format((time.clock() - timing_start)), end=' ')
-            timing_start = time.clock()
+            print("Quadrupoles: {0:.2f} s, ".format((time.perf_counter() - timing_start)), end=' ')
+            timing_start = time.perf_counter()
             
             # -----------------------------------------------------------------
             # Prepare time interpolation
@@ -445,7 +445,7 @@ class Parser(BaseParser):
             # Flush Measurement table
             self.h5dataset.Measurement.node.flush()
             
-            print("Measurements: {0:.2f} s".format((time.clock() - timing_start)))
+            print("Measurements: {0:.2f} s".format((time.perf_counter() - timing_start)))
         self.h5dataset.DataFile.set_import_complete(file_id, True)
         self.h5dataset.h5file.flush()
         

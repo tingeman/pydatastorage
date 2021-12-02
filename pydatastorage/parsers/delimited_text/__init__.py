@@ -468,7 +468,7 @@ class Parser(BaseParser):
         # Parse individual data points and add them to measurements table
             
         print("   - adding {0} data points.".format(len(data)))
-        timing_start = time.clock()
+        timing_start = time.perf_counter()
         
         mid = self.h5dataset.Measurement.get_next_id('MeasureID')
         
@@ -925,7 +925,7 @@ class Parser(BaseParser):
         # Flush Measurement table
         self.h5dataset.Measurement.node.flush()
         
-        print("   - Timing info: {0:.2f} s".format((time.clock() - timing_start)))
+        print("   - Timing info: {0:.2f} s".format((time.perf_counter() - timing_start)))
         self.h5dataset.DataFile.set_import_complete(file_id, True)
         self.h5dataset.h5file.flush()
         print(" ")

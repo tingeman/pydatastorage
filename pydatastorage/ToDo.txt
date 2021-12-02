@@ -1,10 +1,12 @@
 ToDo list
 ---------
 
+- Look into Deprecation Warning for imp module, how do we replace it?
+
 - Remove dependency on Matplotlib (dates functions)
 
 - mention dependencies somewhere:
-	- pytables, lxml, matplotlib
+	- pytables, lxml, matplotlib, chardet
 
 - Add default values for arguments such as comment-char in the text files parser
     
