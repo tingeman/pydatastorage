@@ -4,7 +4,7 @@ import sys
 import shutil
 import glob
 import pdb
-
+import importlib.util
 
 """
 Workflow:
@@ -114,3 +114,56 @@ def setup_project(path):
     
     tree.write(xml_filename, encoding="UTF-8", xml_declaration=True)
         
+
+def run_script(script_name, project_path, args):
+    """
+    Discover and run a script by name.
+    Looks in user project scripts/ folder first, then built-in package scripts/.
+    """
+    # 1. User project scripts folder
+    user_scripts_path = os.path.join(project_path, 'scripts', f'{script_name}.py')
+    if os.path.isfile(user_scripts_path):
+        spec = importlib.util.spec_from_file_location(f"scripts.{script_name}", user_scripts_path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        if hasattr(module, "main"):
+            module.main(*args)
+        else:
+            print(f"Script '{script_name}' does not have a main() function.")
+        return
+
+    # 2. Built-in package scripts folder
+    package_dir = os.path.dirname(__file__)
+    builtin_scripts_path = os.path.join(package_dir, 'scripts', f'{script_name}.py')
+    if os.path.isfile(builtin_scripts_path):
+        spec = importlib.util.spec_from_file_location(f"pydatastorage.scripts.{script_name}", builtin_scripts_path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        if hasattr(module, "main"):
+            module.main(*args)
+        else:
+            print(f"Built-in script '{script_name}' does not have a main() function.")
+        return
+
+    print(f"Script '{script_name}' not found in user or built-in scripts folders.")
+
+
+def list_scripts(project_path):
+    """
+    List available scripts in user project and built-in scripts folders.
+    """
+    scripts = set()
+    # User scripts
+    user_scripts_dir = os.path.join(project_path, 'scripts')
+    if os.path.isdir(user_scripts_dir):
+        for fname in os.listdir(user_scripts_dir):
+            if fname.endswith('.py') and not fname.startswith('_'):
+                scripts.add(fname[:-3])
+    # Built-in scripts
+    package_dir = os.path.dirname(__file__)
+    builtin_scripts_dir = os.path.join(package_dir, 'scripts')
+    if os.path.isdir(builtin_scripts_dir):
+        for fname in os.listdir(builtin_scripts_dir):
+            if fname.endswith('.py') and not fname.startswith('_'):
+                scripts.add(fname[:-3])
+    return sorted(scripts)    

@@ -599,7 +599,31 @@ class DataFileTable(BaseTable):
         if FileID is not None:
             indices = self.group.DataFile.get_where_list('FileID=={0}'.format(FileID))
         elif FileName:
-            indices = self.group.DataFile.get_where_list('FileName=="{0}"'.format(FileName))
+            # # Always use plain string in query, decode if bytes
+            
+            import re
+
+            # pdb.set_trace()
+            
+            # if isinstance(FileName, bytes):
+            #     clean_name = re.sub(r'[\x00-\x1F\x7F]', '', FileName.decode("utf-8"))
+            # else:
+            #     clean_name = re.sub(r'[\x00-\x1F\x7F]', '', FileName)
+            # query = 'FileName=="{}"'.format(clean_name)
+            # indices = self.group.DataFile.get_where_list(query)
+                
+            # Clean the filename
+            if isinstance(FileName, bytes):
+                clean_name = re.sub(r'[\x00-\x1F\x7F]', '', FileName.decode("utf-8"))
+            else:
+                clean_name = re.sub(r'[\x00-\x1F\x7F]', '', FileName)
+            # Read all rows and search for a match
+            all_files = self.group.DataFile.read()
+            found = [i for i, row in enumerate(all_files) if row['FileName'].decode('utf-8') == clean_name]
+            if not found:
+                raise ValueError('File not found in DataFile table')
+            index = found[0]
+            return self.group.DataFile[index]['ImportComplete']
         else:
             raise ValueError('No file identifier passed.')
         

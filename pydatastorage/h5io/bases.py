@@ -3,6 +3,7 @@ import ipdb as pdb
 import numpy as np
 import datetime as dt   
 import dateutil.parser
+#from tomlkit import key
 import tables
 
 from . import datastore
@@ -306,33 +307,58 @@ class BaseTable(object):
             True if the value is found, False if it is not found.
         """
         
-        # create the where condition
+        # Ensure value is str for string columns (PyTables expects str for queries)
+        if isinstance(value, bytes):
+            value = value.decode('utf-8')
+        
+        # For string values, use Python-based search to avoid numexpr string handling issues
         if isinstance(value, str):
-            condition = '{0} == "{1}"'.format(key, value)
-        else:
-            condition = '{0} == {1}'.format(key, value)
-        
-        # perform the lookup
-        if table is None:
-            try:
-                ix = self.node.get_where_list(condition)
-            except NotImplementedError:
-                # if this is Int64Col or other column type not supported in
-                # conditions, do it in pure python
-                return value in self.node.col(key)
-        else:
-            try:
-                ix = table.get_where_list(condition)
-            except NotImplementedError:
-                # if this is Int64Col or other column type not supported in
-                # conditions, do it in pure python
-                return value in table.col(key)
-        
-        if len(ix) == 0:
-            return False
-        else:
-            return True
+            # Remove control characters for safety
+            import re
+            value = re.sub(r'[\x00-\x1F\x7F]', '', value)
             
+            # Use direct column access instead of get_where_list for strings to avoid numexpr
+            if table is None:
+                target_table = self.node
+            else:
+                target_table = table
+                
+            try:
+                # Read the column data and compare in Python
+                column_data = target_table.col(key)
+                for row_value in column_data:
+                    if isinstance(row_value, bytes):
+                        row_str = row_value.decode('utf-8')
+                    else:
+                        row_str = row_value
+                    if row_str == value:
+                        return True
+                return False
+            except Exception as e:
+                print(f"ERROR: Could not read column {key}: {e}")
+                return False
+        else:
+            # For non-string values, use PyTables queries (numexpr works fine for numbers)
+            condition = '{0} == {1}'.format(key, value)
+            
+            # perform the lookup
+            if table is None:
+                try:
+                    ix = self.node.get_where_list(condition)
+                except NotImplementedError:
+                    # if this is Int64Col or other column type not supported in
+                    # conditions, do it in pure python
+                    return value in self.node.col(key)
+            else:
+                try:
+                    ix = table.get_where_list(condition)
+                except NotImplementedError:
+                    # if this is Int64Col or other column type not supported in
+                    # conditions, do it in pure python
+                    return value in table.col(key)
+            
+            return len(ix) > 0
+
     def get_next_id(self, key, table=None):
         """Return the next available id for the specified index column, by
         adding one to the maximum value stored in the column.

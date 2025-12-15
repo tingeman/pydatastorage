@@ -346,7 +346,7 @@ class Parser(BaseParser):
         # Get the filename relative to data_path
         relative_file = filename.replace(self.data_path, '').strip("\\")
 
-        # Check if file is already in the data store
+        # Always use str for queries and storage
         if self.h5dataset.DataFile.exists('FileName', relative_file):
             if self.h5dataset.DataFile.is_import_complete(FileName=relative_file):
                 # File is already parsed, we can just return.
@@ -713,7 +713,12 @@ class Parser(BaseParser):
             
             # Replace the original column names by actual SensorIDs
             substitutions = dict(zip(column_names, SensorID))
-            df['SensorID'] = df['SensorID'].replace(to_replace=substitutions, value=None)
+
+            if relative_file == "CR800_KAN2005-01_MeteoTable_2022_09_13_1600.dat":
+                pdb.set_trace()
+            
+            
+            df['SensorID'] = df['SensorID'].replace(to_replace=substitutions).infer_objects(copy=False)
             
             # sort rows by time and SensorID etc
             df.sort_values(by=['Time', 'MeasureID', 'SensorID'], inplace=True)
@@ -721,7 +726,7 @@ class Parser(BaseParser):
             # create new column with DataTypeIDs
             df['DataTypeID'] = df['SensorID']    # Copy the SensorIDs
             substitutions = dict(zip(SensorID, datatypeid))   # prepare dictionary for replacements
-            df['DataTypeID'] = df['DataTypeID'].replace(to_replace=substitutions, value=None)  # do actual replacement
+            df['DataTypeID'] = df['DataTypeID'].replace(to_replace=substitutions).infer_objects(copy=False)  # do actual replacement
             
             # Add remaining columns
             df['Stdev'] = np.NaN
@@ -809,6 +814,10 @@ class Parser(BaseParser):
                 # as long as SensroIDs are different between the files.
                 print('              {0} datapoints skipped due to overlapping TimeStamps, SensorIDs and DataTypeIDs.'.format(ndata-len(df)))
                 
+                if df.empty:
+                    print("   - All data points in this file already exist in the database. Skipping.")
+                    return False
+
             # report time between last database measurement and first measurement to be added
             #last_stored_row = pd.DataFrame(self.h5dataset.Measurement.node.read(-1))
             

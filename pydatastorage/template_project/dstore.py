@@ -1,7 +1,6 @@
 #!/usr/bin/env python
 import os
 import sys
-import imp
 import argparse
 
 try:
@@ -53,9 +52,12 @@ if __name__ == "__main__":
                         help='Set up a new datastorage project at the path specified.')
     parser.add_argument('-c', '--call', default=None, type=str, metavar='<script name>',
                         help='Call the specified script. Additional arguments will be passed transparently to the script.')
+    parser.add_argument('--list-scripts', action='store_true',
+                        help='List available scripts/commands.')
                         
     args, unknownargs = parser.parse_known_args()
     
+    project_path = args.project_path or os.getcwd()
     
     if len(sys.argv) == 1:
         # if no arguments are passed, print the help text
@@ -71,20 +73,11 @@ if __name__ == "__main__":
         # do the actual processing
         pydatastorage.run_auto_process(dry_run=args.dry_run)
     elif args.call is not None:
-        # find and call plugin script
-        
-        script_name = args.call
-        lookin_paths = [module_path(),os.path.join(module_path(),'scripts')]
-                        
-        fp, pathname, description = imp.find_module(script_name, lookin_paths)
-    
-        try:
-            module = imp.load_module(script_name, fp, pathname, description)
-        finally:
-            # Since we may exit via an exception, close fp explicitly.
-            if fp:
-                fp.close()
-        
-        module.main(*unknownargs)
-
+            # Use the script runner from pydatastorage
+            pydatastorage.run_script(args.call, project_path, unknownargs)
+    elif args.list_scripts:
+        scripts = pydatastorage.list_scripts(project_path)
+        print("Available scripts:")
+        for script in scripts:
+            print(f"  {script}")
     
