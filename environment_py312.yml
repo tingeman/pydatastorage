@@ -1,0 +1,28 @@
+name: boreholes_py312
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - basemap
+  - gdal
+  - geos
+  - hdf5
+  - ipython
+  - libspatialite
+  - lxml
+  - matplotlib
+  - numexpr
+  - numpy
+  - pandas
+  - pathlib
+  - pip
+  - proj4
+  - pyparsing
+  - pyproj
+  - pyshp
+  - pytables
+  - python-dateutil
+  - pytz
+  - setuptools
+  - sqlite
+

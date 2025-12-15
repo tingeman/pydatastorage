@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pydatastorage"
+version = "0.80"
+description = "Package for storing georelated timeseries in HDF5 files."
+readme = {text = """
+pydatastorage
+----------------
+Package for storing georelated timeseries in HDF5 files. It includes definitions
+for TimeSeries, TimeLapse measurements as well as a special ERTTimeLapse dataset
+for storing electrical resistivity tomography datasets.
+The package is intended for automatic parsing and storing of datafiles that are
+regularly uploaded to a server. A standard parser class is defined, which can be
+subclassed to implement handling of specific datatypes.
+
+Besides ERT datasets, the datastorage container is intended for holding any kind
+of climate related data series, e.g. air or soil temperatures, precipitation,
+etc. but can also accommodate more complex measurements like dual needle heat
+pulse measurements, Active Layer depth probing and other geo-related field
+observations.
+""", content-type = "text/plain"}
+authors = [{name = "Thomas Ingeman-Nielsen", email = "thin@dtu.dk"}]
+license = {text = "GNU General Public License (GPL)"}
+keywords = ["hdf5", "Timeseries", "Timelapse"]
+classifiers = [
+  "Programming Language :: Python",
+  "Programming Language :: Python :: 3.11",
+  "Development Status :: 3 - Alpha",
+  "Operating System :: Microsoft :: Windows",
+  "License :: OSI Approved :: GNU General Public License (GPL)",
+  "Intended Audience :: Science/Research",
+  "Topic :: Software Development :: Libraries :: Python Modules",
+  "Topic :: Scientific/Engineering",
+]
+
+[project.urls]
+Homepage = "http://???/"
+
+[tool.setuptools]
+zip-safe = false
+include-package-data = true
+
+[tool.setuptools.packages.find]
+include = ["pydatastorage*"]
+
+[tool.setuptools.package-data]
+"" = ["*.xml", "*.txt", "*.FOR", "*.for", "*.pyf", "*.pyd"]
