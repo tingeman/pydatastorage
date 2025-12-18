@@ -1,7 +1,7 @@
 import sys
 import os
 import glob
-import imp
+import importlib.util
 import datetime
 import dateutil
 import pdb
@@ -51,14 +51,36 @@ def get_parser(parser_name, parser_paths=[]):
     lookin_paths = [module_path()]
     lookin_paths.extend(parser_paths)
 
-    fp, pathname, description = imp.find_module(parser_name, lookin_paths)
+    # Use importlib.util to dynamically load the module
+    # First try to find it as a package (directory with __init__.py)
+    # then as a module file (.py)
+    spec = None
     
-    try:
-        module = imp.load_module(parser_name, fp, pathname, description)
-    finally:
-        # Since we may exit via an exception, close fp explicitly.
-        if fp:
-            fp.close()
+    for path in lookin_paths:
+        # Try package first (directory with __init__.py)
+        package_init = os.path.join(path, parser_name, '__init__.py')
+        if os.path.isfile(package_init):
+            spec = importlib.util.spec_from_file_location(
+                parser_name,
+                package_init,
+                submodule_search_locations=[os.path.join(path, parser_name)]
+            )
+            break
+        
+        # Try module file (.py)
+        module_file = os.path.join(path, parser_name + '.py')
+        if os.path.isfile(module_file):
+            spec = importlib.util.spec_from_file_location(
+                parser_name,
+                module_file
+            )
+            break
+    
+    if spec is None or spec.loader is None:
+        raise ModuleNotFoundError(f"Parser '{parser_name}' not found in {lookin_paths}")
+    
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
     
     return module.Parser
 

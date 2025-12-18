@@ -37,7 +37,7 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "http://???/"
+# Homepage = "https://github.com/yourusername/pydatastorage"  # TODO: update with actual repo URL
 
 [tool.setuptools]
 zip-safe = false
@@ -47,4 +47,4 @@ include-package-data = true
 include = ["pydatastorage*"]
 
 [tool.setuptools.package-data]
-"" = ["*.xml", "*.txt", "*.FOR", "*.for", "*.pyf", "*.pyd"]
+"*" = ["*.xml", "*.txt", "*.FOR", "*.for", "*.pyf", "*.pyd"]

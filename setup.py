@@ -1,15 +1,9 @@
-"""Legacy setup.py kept for backward-compatibility messaging."""
+"""Legacy setup.py for PEP 517/621 support.
 
-import sys
+All configuration is in pyproject.toml.
+This file exists only to support build backend delegation.
+"""
 
+from setuptools import setup
 
-def main() -> None:
-    raise SystemExit(
-        "This project now uses pyproject.toml (PEP 517/621). "
-        "Use `python -m build` to create distributions or `pip install .` to "
-        "install instead of invoking setup.py."
-    )
-
-
-if __name__ == "__main__":
-    main()
+setup()

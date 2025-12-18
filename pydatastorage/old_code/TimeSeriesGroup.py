@@ -26,8 +26,8 @@ class BaseSeriesMeasurement(IsDescription):
     MeasureID = UInt64Col(pos=0)
     TimeStamp = Int64Col(pos=1)
     DataTypeID = UInt16Col(pos=2)
-    Value = Float64Col(pos=3, dflt=np.NaN)
-    Stdev = Float64Col(pos=4, dflt=np.NaN)
+    Value = Float64Col(pos=3, dflt=np.nan)
+    Stdev = Float64Col(pos=4, dflt=np.nan)
     SeqNum = UInt32Col(pos=5, dflt=0)
     Masked = BoolCol(pos=6, dflt=False)
     # SensorEntityID = Int32Col(pos=7, dflt=-1)    # Commented because it is not used in all derived instances
@@ -40,9 +40,9 @@ class SeriesMeasurement(BaseSeriesMeasurement):
 class SensorEntity(IsDescription):
     SensorID = Int32Col(pos=0)
     SensorType = StringCol(32, pos=2)
-    CoordX = Float64Col(pos=3, dflt=np.NaN)
-    CoordY = Float64Col(pos=4, dflt=np.NaN)
-    CoordZ = Float64Col(pos=5, dflt=np.NaN)
+    CoordX = Float64Col(pos=3, dflt=np.nan)
+    CoordY = Float64Col(pos=4, dflt=np.nan)
+    CoordZ = Float64Col(pos=5, dflt=np.nan)
 
 
 class SensorProperty(IsDescription):
@@ -50,8 +50,8 @@ class SensorProperty(IsDescription):
     TimeStamp = Int64Col(pos=1)
     Name = StringCol(32, pos=2)
     DataTypeID = UInt16Col(pos=3)
-    Value = Float64Col(pos=4, dflt=np.NaN)
-    Stdev = Float64Col(pos=5, dflt=np.NaN)
+    Value = Float64Col(pos=4, dflt=np.nan)
+    Stdev = Float64Col(pos=5, dflt=np.nan)
     Masked = BoolCol(pos=6, dflt=False)    
 
     

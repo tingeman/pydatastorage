@@ -8,6 +8,7 @@ dependencies:
   - geos
   - hdf5
   - ipython
+  - ipdb
   - libspatialite
   - lxml
   - matplotlib
@@ -16,13 +17,13 @@ dependencies:
   - pandas
   - pathlib
   - pip
-  - proj4
   - pyparsing
   - pyproj
   - pyshp
   - pytables
   - python-dateutil
   - pytz
-  - setuptools
   - sqlite
+  - chardet
+  - openpyxl
 

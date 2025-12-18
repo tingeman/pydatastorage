@@ -365,7 +365,7 @@ def add_ecr_data(h5dataset=None, ecr_data=None, slice_id=None, task_id=None,
             kwgs['Name'] = 'ECR FocusOne'
             kwgs['DataTypeID'] = h5dataset.get_datatypeid(Name='R')
             kwgs['Value'] = row['ResistanceValue']
-            kwgs['Stdev'] = np.NaN
+            kwgs['Stdev'] = np.nan
             kwgs['Masked'] = False
             kwgs['SliceID'] = slice_id
             rowlist.append(tuple(kwgs.values()))
@@ -377,7 +377,7 @@ def add_ecr_data(h5dataset=None, ecr_data=None, slice_id=None, task_id=None,
             kwgs['Name'] = 'ECR FocusOne'
             kwgs['DataTypeID'] = h5dataset.get_datatypeid(Name='I')
             kwgs['Value'] = row['CurrentValue']
-            kwgs['Stdev'] = np.NaN
+            kwgs['Stdev'] = np.nan
             kwgs['Masked'] = False
             kwgs['SliceID'] = slice_id
             rowlist.append(tuple(kwgs.values()))
@@ -398,7 +398,7 @@ def add_ecr_data(h5dataset=None, ecr_data=None, slice_id=None, task_id=None,
             kwgs['Name'] = 'ECR FocusOne'
             kwgs['DataTypeID'] = h5dataset.get_datatypeid(Name='R')
             kwgs['Value'] = row['ResistanceValue']
-            kwgs['Stdev'] = np.NaN
+            kwgs['Stdev'] = np.nan
             kwgs['Masked'] = False
             kwgs['SliceID'] = slice_id
             h5dataset.SensorProperty.add(append=True, flush=False, **kwgs)
@@ -406,7 +406,7 @@ def add_ecr_data(h5dataset=None, ecr_data=None, slice_id=None, task_id=None,
             # Handle current
             kwgs['DataTypeID'] = h5dataset.get_datatypeid(Name='I')
             kwgs['Value'] = row['CurrentValue']
-            kwgs['Stdev'] = np.NaN
+            kwgs['Stdev'] = np.nan
             kwgs['Masked'] = False
             kwgs['SliceID'] = slice_id
             h5dataset.SensorProperty.add(append=True, flush=False, **kwgs)

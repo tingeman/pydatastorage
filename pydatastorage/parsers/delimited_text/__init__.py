@@ -42,6 +42,7 @@ import ast
 import io
 import re
 import time
+import warnings
 import dateutil.parser
 import dateutil.tz
 import numpy as np
@@ -109,10 +110,11 @@ def convert_string_list(s):
         raise ValueError('String is not a list.')
     
     try:
-        # Try built-in python parser, will take most input,
-        # but not list of strings, if strings are not quoted...
-        s = ast.literal_eval(s)
-    except:
+        # Try built-in python parser; treat SyntaxWarning (e.g., from \d) as error
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", SyntaxWarning)
+            s = ast.literal_eval(s)
+    except Exception:
         # handle list of unquoted strings, as special case
         s = s.strip('[]')
 
@@ -713,12 +715,14 @@ class Parser(BaseParser):
             
             # Replace the original column names by actual SensorIDs
             substitutions = dict(zip(column_names, SensorID))
-
-            if relative_file == "CR800_KAN2005-01_MeteoTable_2022_09_13_1600.dat":
-                pdb.set_trace()
             
-            
-            df['SensorID'] = df['SensorID'].replace(to_replace=substitutions).infer_objects(copy=False)
+            # Use map instead of replace to avoid downcasting warnings
+            df['SensorID'] = df['SensorID'].map(substitutions)
+            # Validate mapping completeness
+            if df['SensorID'].isna().any():
+                missing = df.loc[df['SensorID'].isna(), 'SensorID']
+                raise ValueError(f"Unmapped SensorID names encountered: {sorted(set(missing.astype(str)))}")
+            df['SensorID'] = df['SensorID'].astype('int32')
             
             # sort rows by time and SensorID etc
             df.sort_values(by=['Time', 'MeasureID', 'SensorID'], inplace=True)
@@ -726,10 +730,16 @@ class Parser(BaseParser):
             # create new column with DataTypeIDs
             df['DataTypeID'] = df['SensorID']    # Copy the SensorIDs
             substitutions = dict(zip(SensorID, datatypeid))   # prepare dictionary for replacements
-            df['DataTypeID'] = df['DataTypeID'].replace(to_replace=substitutions).infer_objects(copy=False)  # do actual replacement
+            # Use map instead of replace to avoid downcasting warnings
+            df['DataTypeID'] = df['DataTypeID'].map(substitutions)
+            # Validate mapping completeness
+            if df['DataTypeID'].isna().any():
+                missing_dt = df.loc[df['DataTypeID'].isna(), 'SensorID']
+                raise ValueError(f"Missing DataTypeID for SensorIDs: {sorted(set(missing_dt.astype(int)))}")
+            df['DataTypeID'] = df['DataTypeID'].astype('uint16')  # do actual replacement
             
             # Add remaining columns
-            df['Stdev'] = np.NaN
+            df['Stdev'] = np.nan
             df['SeqNum'] = 0
             df['Masked'] = False
             # TODO: Implement masking functionality, masks read from data file...
@@ -816,6 +826,8 @@ class Parser(BaseParser):
                 
                 if df.empty:
                     print("   - All data points in this file already exist in the database. Skipping.")
+                    self.h5dataset.DataFile.set_import_complete(file_id, True)  # To avoid re-processing this file again
+                    self.h5dataset.h5file.flush()
                     return False
 
             # report time between last database measurement and first measurement to be added
